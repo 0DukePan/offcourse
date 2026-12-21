@@ -65,9 +65,13 @@ def test_tiny_dataset_manifest_and_windows(tiny_dataset, tiny_windows) -> None:
     assert train_ids.isdisjoint(test_ids)
 
     assert np.all(np.isfinite(tiny_windows.X))
+    assert tiny_windows.X_seq is not None
+    assert np.all(np.isfinite(tiny_windows.X_seq))
+    assert tiny_windows.X_seq.shape[0] == len(tiny_windows)
     labels = set(tiny_windows.y.tolist())
     assert labels == {NORMAL, *ANOMALY_KINDS}
     assert tiny_windows.feature_names
+    assert set(tiny_windows.mission_kind.tolist()) == set(MISSION_KINDS)
     train_mask = tiny_windows.split == "train"
     test_mask = tiny_windows.split == "test"
     assert np.any(train_mask) and np.any(test_mask)

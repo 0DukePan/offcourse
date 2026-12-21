@@ -488,9 +488,10 @@ numbers measure the detector on simulated physics and sensors, not on real fligh
   </tbody>
 </table>
 
-<div class="note">Unsupervised detectors (Isolation Forest and the MLP autoencoder) are trained only on
-normal training windows. Their thresholds are the 99th percentile of normal training scores; the
-reported false-positive and recall figures are measured on held-out test missions.</div>
+<div class="note">Unsupervised detectors (Isolation Forest, MLP autoencoder and LSTM autoencoder) are trained only on
+normal training windows, and the feature scaler / sequence normalisation are fitted on normal training
+windows only. Their thresholds are the 99th percentile of normal training scores; the reported
+false-positive and recall figures are measured on held-out test missions.</div>
 
 <footer>
   <span>offcourse {html.escape(str(results.get('seed', '—')))} · seed {html.escape(str(results.get('seed', '—')))} · {int(results.get('feature_count', 0))} features</span>

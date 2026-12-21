@@ -14,13 +14,17 @@ import numpy as np
 
 from . import __version__
 from .config import (
+    ANOMALY_KINDS,
     DEFAULT_ANOMALY_PER_CLASS,
     DEFAULT_NORMAL_PER_KIND,
     DEFAULT_SEED,
+    MISSION_KINDS,
     NORMAL,
 )
-from .dataset import Dataset, generate_dataset, load_dataset
+from .dataset import Dataset, generate_dataset, generate_in_memory, load_dataset
 from .features import FEATURE_NAMES
+from .federated import format_federated_summary, run_federated_experiment
+from .live import run_live
 from .models import (
     ModelBundle,
     load_bundle,
@@ -30,6 +34,11 @@ from .models import (
 )
 from .report import build_plots, render_report, save_png, write_report
 from .telemetry import read_telemetry_csv
+from .validation import (
+    DEFAULT_VALIDATION_SEEDS,
+    format_validation_summary,
+    run_validation,
+)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -49,6 +58,7 @@ def _build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--normal-per-kind", type=int, default=DEFAULT_NORMAL_PER_KIND)
     demo.add_argument("--anomaly-per-class", type=int, default=DEFAULT_ANOMALY_PER_CLASS)
     demo.add_argument("--no-autoencoder", action="store_true", help="skip the MLP autoencoder baseline")
+    demo.add_argument("--no-temporal", action="store_true", help="skip the LSTM autoencoder baseline")
     demo.add_argument("--open", action="store_true", help="open the report in the default browser")
 
     simulate = sub.add_parser("simulate", help="generate a labelled synthetic telemetry dataset")
@@ -65,12 +75,74 @@ def _build_parser() -> argparse.ArgumentParser:
     train.add_argument("--plots", default=None, help="save chart PNGs into this directory")
     train.add_argument("--seed", type=int, default=DEFAULT_SEED)
     train.add_argument("--no-autoencoder", action="store_true")
+    train.add_argument("--no-temporal", action="store_true")
 
     detect = sub.add_parser("detect", help="score a telemetry CSV with a saved model bundle")
     detect.add_argument("--model", required=True, help="model bundle (.joblib) from `offcourse train`/`demo`")
     detect.add_argument("--telemetry", required=True, help="telemetry CSV in the offcourse schema")
     detect.add_argument("--threshold", type=float, default=0.5, help="minimum anomaly probability (default 0.5)")
     detect.add_argument("--json", action="store_true", help="print machine-readable JSON")
+
+    live = sub.add_parser(
+        "live",
+        help="stream a mission tick-by-tick with real-time detection and a live 3D dashboard",
+    )
+    live.add_argument("--model", required=True, help="model bundle (.joblib) from `offcourse train`/`demo`")
+    live.add_argument("--host", default="127.0.0.1", help="dashboard bind address (default: 127.0.0.1)")
+    live.add_argument("--port", type=int, default=8765, help="dashboard port; 0 picks a free port")
+    live.add_argument("--mission-kind", choices=MISSION_KINDS, default="orbit")
+    live.add_argument(
+        "--anomaly",
+        default="random",
+        help="random, none, or one of: " + ", ".join(sorted(ANOMALY_KINDS)),
+    )
+    live.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    live.add_argument("--speed", type=float, default=1.0, help="replay speed multiplier (1 = real time)")
+    live.add_argument("--threshold", type=float, default=0.5, help="minimum anomaly probability")
+    live.add_argument("--linger", type=float, default=0.0, help="seconds to keep serving after the mission ends")
+    live.add_argument("--open", action="store_true", help="open the dashboard in the default browser")
+
+    validate = sub.add_parser(
+        "validate",
+        help="multi-seed and unseen mission-family validation of all detectors",
+    )
+    validate.add_argument(
+        "--out", default="validation.json", help="where to save the validation JSON"
+    )
+    validate.add_argument(
+        "--seeds",
+        type=int,
+        default=len(DEFAULT_VALIDATION_SEEDS),
+        help="how many default validation seeds to use",
+    )
+    validate.add_argument(
+        "--seed-list",
+        default=None,
+        help="comma-separated explicit seeds (overrides --seeds)",
+    )
+    validate.add_argument("--normal-per-kind", type=int, default=DEFAULT_NORMAL_PER_KIND)
+    validate.add_argument("--anomaly-per-class", type=int, default=DEFAULT_ANOMALY_PER_CLASS)
+    validate.add_argument("--no-autoencoder", action="store_true")
+    validate.add_argument("--no-temporal", action="store_true")
+    validate.add_argument("--skip-multiseed", action="store_true")
+    validate.add_argument("--skip-family", action="store_true")
+    validate.add_argument("--skip-cross-source", action="store_true")
+
+    federated = sub.add_parser(
+        "federated",
+        help="simulate federated anomaly-detection training across non-IID drone clients (FedAvg)",
+    )
+    federated.add_argument(
+        "--data", default=None, help="dataset directory; if omitted a dataset is generated in memory"
+    )
+    federated.add_argument("--out", default="federated.json", help="where to save the federated results JSON")
+    federated.add_argument("--clients", type=int, default=5, help="number of drone clients (2–5)")
+    federated.add_argument("--rounds", type=int, default=6)
+    federated.add_argument("--local-epochs", type=int, default=2)
+    federated.add_argument("--hidden", type=int, default=16)
+    federated.add_argument("--seed", type=int, default=DEFAULT_SEED)
+    federated.add_argument("--normal-per-kind", type=int, default=DEFAULT_NORMAL_PER_KIND)
+    federated.add_argument("--anomaly-per-class", type=int, default=DEFAULT_ANOMALY_PER_CLASS)
 
     sub.add_parser("version", help="print the version")
     return parser
@@ -150,6 +222,7 @@ def _run_train(args: argparse.Namespace, dataset_summary: dict[str, Any] | None 
         window_dataset,
         seed=args.seed,
         include_autoencoder=not args.no_autoencoder,
+        include_temporal=not args.no_temporal,
     )
     results = result.results
     results["dataset"] = dataset_summary or dataset.summary()
@@ -193,6 +266,7 @@ def _run_demo(args: argparse.Namespace) -> int:
         window_dataset,
         seed=args.seed,
         include_autoencoder=not args.no_autoencoder,
+        include_temporal=not args.no_temporal,
     )
     results = result.results
     results["dataset"] = dataset.summary()
@@ -286,12 +360,28 @@ def _run_detect(args: argparse.Namespace) -> int:
                     "label": str(label),
                     "anomaly_prob": round(float(prob), 4),
                     "confidence": round(float(conf), 4),
+                    "isolation_forest_anomaly": bool(if_anom),
+                    **(
+                        {
+                            "temporal_anomaly": bool(
+                                predictions["temporal_anomaly"][position]
+                            ),
+                            "temporal_score": round(
+                                float(predictions["temporal_score"][position]), 5
+                            ),
+                        }
+                        if "temporal_anomaly" in predictions
+                        else {}
+                    ),
                 }
-                for window, label, prob, conf in zip(
-                    windows,
-                    predictions["predicted"],
-                    predictions["anomaly_prob"],
-                    predictions["confidence"],
+                for position, (window, label, prob, conf, if_anom) in enumerate(
+                    zip(
+                        windows,
+                        predictions["predicted"],
+                        predictions["anomaly_prob"],
+                        predictions["confidence"],
+                        predictions["iforest_anomaly"],
+                    )
                 )
             ],
         }
@@ -315,6 +405,90 @@ def _run_detect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_live(args: argparse.Namespace) -> int:
+    run_live(
+        model_path=args.model,
+        host=args.host,
+        port=args.port,
+        mission_kind=args.mission_kind,
+        anomaly_kind=args.anomaly,
+        seed=args.seed,
+        speed=args.speed,
+        threshold=args.threshold,
+        open_browser=args.open,
+        linger=args.linger,
+        print_fn=print,
+    )
+    return 0
+
+
+def _run_validate(args: argparse.Namespace) -> int:
+    if args.seed_list:
+        seeds = [int(token.strip()) for token in args.seed_list.split(",") if token.strip()]
+    elif args.seeds > 0:
+        seeds = list(DEFAULT_VALIDATION_SEEDS[: args.seeds])
+        index = len(DEFAULT_VALIDATION_SEEDS)
+        while len(seeds) < args.seeds:
+            seeds.append(DEFAULT_SEED + 10_000 * index)
+            index += 1
+    else:
+        raise ValueError("--seeds must be at least 1")
+    if not seeds:
+        raise ValueError("no validation seeds provided")
+
+    def progress(position: int, total: int, seed: int, metrics: dict[str, Any]) -> None:
+        supervised = metrics["supervised"]
+        print(
+            f"  seed {position}/{total} ({seed}): macro-F1={supervised['macro_f1']:.3f} "
+            f"anomaly-F1={supervised['anomaly_f1']:.3f}"
+        )
+
+    payload = run_validation(
+        seeds=seeds,
+        normal_per_kind=args.normal_per_kind,
+        anomaly_per_class=args.anomaly_per_class,
+        include_autoencoder=not args.no_autoencoder,
+        include_temporal=not args.no_temporal,
+        multiseed=not args.skip_multiseed,
+        family_holdout=not args.skip_family,
+        cross_source=not args.skip_cross_source,
+        progress=progress,
+    )
+    output_path = Path(args.out)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(format_validation_summary(payload))
+    print(f"validation {output_path.resolve()}")
+    return 0
+
+
+def _run_federated(args: argparse.Namespace) -> int:
+    if args.data:
+        dataset = load_dataset(args.data)
+    else:
+        dataset = generate_in_memory(
+            seed=args.seed,
+            normal_per_kind=args.normal_per_kind,
+            anomaly_per_class=args.anomaly_per_class,
+        )
+    window_dataset = dataset.window_dataset()
+    payload = run_federated_experiment(
+        window_dataset,
+        clients=args.clients,
+        rounds=args.rounds,
+        local_epochs=args.local_epochs,
+        hidden=args.hidden,
+        seed=args.seed,
+    )
+    payload["dataset"] = dataset.summary()
+    output_path = Path(args.out)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(format_federated_summary(payload))
+    print(f"federated results {output_path.resolve()}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -330,6 +504,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _run_demo(args)
         if args.command == "detect":
             return _run_detect(args)
+        if args.command == "live":
+            return _run_live(args)
+        if args.command == "validate":
+            return _run_validate(args)
+        if args.command == "federated":
+            return _run_federated(args)
     except (ValueError, FileNotFoundError) as error:
         print(f"offcourse: error: {error}", file=sys.stderr)
         return 2

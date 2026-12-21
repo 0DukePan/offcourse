@@ -75,6 +75,7 @@ def test_training_results_are_structured_and_learned(trained, tiny_dataset) -> N
     assert results["models"]["supervised"]["feature_importance"]
     assert "isolation_forest" in results["models"]["unsupervised"]
     assert "autoencoder" in results["models"]["unsupervised"]
+    assert "temporal" in results["models"]["unsupervised"]
 
     metrics = results["models"]["supervised"]["multiclass"]
     assert set(metrics["per_class"]) == set(ALL_LABELS)
@@ -97,21 +98,45 @@ def test_bundle_round_trip_and_score_recording(trained, tiny_dataset, tmp_path) 
 
     window_dataset = tiny_dataset.window_dataset()
     sample = window_dataset.X[:25]
-    original = predict_windows(trained.bundle, sample)
-    restored = predict_windows(loaded, sample)
+    sample_seq = window_dataset.X_seq[:25]
+    original = predict_windows(trained.bundle, sample, sample_seq)
+    restored = predict_windows(loaded, sample, sample_seq)
     assert np.array_equal(original["predicted"], restored["predicted"])
     assert np.allclose(original["anomaly_prob"], restored["anomaly_prob"])
+    assert np.allclose(original["temporal_score"], restored["temporal_score"])
 
     record = tiny_dataset.missions[0]
     windows, predictions = score_recording(loaded, record.columns())
     assert len(windows) == len(predictions["predicted"])
     assert len(windows) > 0
     assert np.all((predictions["anomaly_prob"] >= 0.0) & (predictions["anomaly_prob"] <= 1.0))
+    assert "temporal_score" in predictions
 
 
 def test_bundle_rejects_wrong_feature_shape(trained) -> None:
     with pytest.raises(ValueError, match="columns|expects"):
         predict_windows(trained.bundle, np.zeros((5, 3)))
+    with pytest.raises(ValueError, match="X_seq|sequence"):
+        predict_windows(trained.bundle, np.zeros((5, len(trained.bundle.feature_names))))
+
+
+def test_unsupervised_scaler_uses_normal_training_windows_only(tiny_windows) -> None:
+    train = tiny_windows.subset("train")
+    bundle = fit_bundle(
+        train.X,
+        train.y,
+        seed=5,
+        include_autoencoder=False,
+        include_temporal=False,
+    )
+    normal = train.X[np.asarray(train.y) == NORMAL]
+    normal_std = normal.std(axis=0)
+    expected_scale = np.where(normal_std < 1e-12, 1.0, normal_std)
+    assert np.allclose(bundle.scaler.mean_, normal.mean(axis=0))
+    assert np.allclose(bundle.scaler.scale_, expected_scale)
+    # And the mixed training split (with anomalies) has different statistics.
+    assert not np.allclose(bundle.scaler.mean_, train.X.mean(axis=0))
+    assert bundle.metadata["scaler_scope"] == "normal_train_only"
 
 
 def test_load_bundle_reports_missing_file(tmp_path) -> None:
@@ -121,8 +146,16 @@ def test_load_bundle_reports_missing_file(tmp_path) -> None:
 
 def test_fit_bundle_without_autoencoder(tiny_windows) -> None:
     train = tiny_windows.subset("train")
-    bundle = fit_bundle(train.X, train.y, seed=3, include_autoencoder=False)
+    bundle = fit_bundle(
+        train.X,
+        train.y,
+        seed=3,
+        include_autoencoder=False,
+        include_temporal=False,
+    )
     assert bundle.autoencoder is None
     assert bundle.autoencoder_threshold is None
+    assert bundle.temporal is None
     predictions = predict_windows(bundle, tiny_windows.subset("test").X[:10])
     assert "autoencoder_score" not in predictions
+    assert "temporal_score" not in predictions

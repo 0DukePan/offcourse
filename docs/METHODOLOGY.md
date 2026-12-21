@@ -1,15 +1,15 @@
 # Methodology
 
 This document describes how `offcourse` generates telemetry, injects anomalies, extracts
-features, trains detectors and evaluates them. The short version: the simulator is deterministic
-and synthetic; every claim in the README comes from the held-out benchmark and can be reproduced
-with one command.
+features and sequences, trains detectors, streams detections in real time and validates them. The
+short version: the simulators are deterministic and synthetic; every claim in the README comes from
+a held-out benchmark or validation suite and can be reproduced with one command.
 
-## 1. Simulation model
+## 1. Primary simulation model
 
-The airframe is a kinematic waypoint follower rather than a 6-DOF rigid-body model. That choice is
-deliberate: a behavioural simulator is fast, deterministic, needs no GPU or Unreal Engine, and
-still produces the coupled trajectory/sensor signatures the detector must learn.
+The primary airframe is a kinematic waypoint follower rather than a 6-DOF rigid-body model. That
+choice is deliberate: a behavioural simulator is fast, deterministic, needs no GPU or Unreal Engine,
+and still produces the coupled trajectory/sensor signatures the detector must learn.
 
 ### State and autopilot
 
@@ -80,13 +80,15 @@ Windows are 24 ticks (4.8 s at 5 Hz) long with a 6-tick (1.2 s) stride. A window
 
 - **continuous anomalies** — by whether its centre time falls inside `[start_s, end_s]`;
 - **`waypoint_skip`** — by whether the window contains the discontinuity `start_s`; the later
-  flight is ordinary waypoint following on the remaining mission items and is labelled normal.
+  flight is ordinary waypoint following on the remaining mission items and labelled normal.
 
 The dataset split is **by mission**, stratified by mission family and anomaly class: the final
 30% of each group is held out (at least one train and one test mission when a group has ≥ 2
 missions). No mission contributes windows to both splits.
 
-## 4. Features
+## 4. Features and temporal sequences
+
+### Tabular window features (57)
 
 57 features are computed per window from telemetry only (full list and descriptions in
 `offcourse.features.FEATURE_DESCRIPTIONS`):
@@ -105,21 +107,69 @@ missions). No mission contributes windows to both splits.
   saturation fraction, battery drop.
 - **Airspeed** — indicated airspeed mean/std and mean ground/air speed gap.
 
+### Sequence channels (20 channels × 12 timesteps)
+
+For the temporal branch, `sequences.py` computes 20 unitless per-tick channels from the same
+observed telemetry: ground speed, vertical speed, compass heading rate, yaw gyro rate,
+compass–gyro residual, course–heading mismatch (crab), horizontal acceleration magnitude, accel
+jerk, GPS–IMU velocity residual, GPS–baro residual, satellite count, HDOP, motor spread, minimum
+motor output, waypoint distance, waypoint-index step, airspeed/ground-speed gap, bearing/course
+error, altitude tracking error and roll. Each 24-tick window is pooled into 12 timesteps (means of
+consecutive tick pairs), giving a `(windows, 12, 20)` tensor. No hidden simulator truth is used.
+
 ## 5. Detectors
+
+The unsupervised feature scaler (`StandardScaler`) is fitted on **normal training windows only**;
+the LSTM sequence normalisation is likewise computed from normal training sequences only. The
+scaled matrices are used only by the unsupervised detectors; the supervised classifier uses raw
+features. Unsupervised thresholds are the 99th percentile of normal training scores/errors.
 
 | Detector | Training data | Notes |
 |---|---|---|
 | **HistGradientBoostingClassifier** | all labelled training windows, inverse-frequency class weights | 300 iterations, learning rate 0.06, 31 leaves, l2 0.5, min 8 samples/leaf, fixed seed |
-| **Isolation Forest** | normal training windows only, standardised features | 300 trees, `contamination="auto"`, score = negative mean path length; threshold = 99th percentile of normal training scores |
-| **MLP autoencoder** | normal training windows only, standardised features | 24-12-24 ReLU, Adam, early stopping, reconstruction MSE; threshold = 99th percentile of normal training errors |
+| **Isolation Forest** | normal training windows only, normal-only standardisation | 300 trees, `contamination="auto"`, score = negative mean path length; threshold = 99th percentile of normal training scores |
+| **MLP autoencoder** | normal training windows only, normal-only standardisation | 24-12-24 ReLU, Adam, early stopping, reconstruction MSE; threshold = 99th percentile of normal training errors |
+| **LSTM autoencoder** | normal training sequences only, normal-only channel standardisation | NumPy encoder–decoder LSTM (20 → 16 latent → 16 hidden decoder → 20 linear output), 30 Adam epochs, batch 64, lr 0.01; analytic BPTT verified against finite differences in tests; threshold = 99th percentile of normal training reconstruction errors |
 
 Window predictions for the supervised model are `argmax` class probabilities; the binary anomaly
-score is `1 − P(normal)`.
+score is `1 − P(normal)`. The LSTM branch is optional when a bundle is trained with
+`--no-temporal`, and optional MLP autoencoder with `--no-autoencoder`. A model bundle saved with the
+temporal branch requires the sequence tensor at prediction time and fails loudly if it is missing.
 
-## 6. Evaluation protocol
+## 6. Real-time streaming and live dashboard
 
-All metrics are computed on **held-out missions** only. Reported values compare against the
-injected label:
+`StreamingDetector` (`streaming.py`) keeps a causal buffer of the most recent `window_ticks` (24)
+telemetry rows. Once the buffer is full it scores the latest window every `stride` (6) new ticks —
+first at tick 24, then 30, 36, … — using the same 57-feature vector and LSTM sequence channels as
+offline `score_recording`. No future tick is used. A test replays an anomalous mission tick-by-tick
+and verifies that event count, window times, predicted labels, anomaly probabilities and confidence
+match the offline extractor for every window.
+
+Detected windows (predicted fault ≠ normal and `anomaly_prob ≥ threshold`, default 0.5) are merged
+into spans with start/end time, window count, mean/max probability and an `ongoing` flag.
+
+`offcourse live` replays a deterministic simulated mission at 5 Hz wall-clock time (or `--speed N`),
+updates a thread-safe `LiveSession` (plan waypoints, reported path, true airframe path, telemetry,
+events, spans, injected truth) and serves:
+
+| Endpoint | Content |
+|---|---|
+| `GET /` | embedded self-contained HTML dashboard (Canvas 3D, timeline, telemetry cards; no external scripts/fonts/CDNs) |
+| `GET /api/state` | JSON snapshot polled by the page roughly every 100 ms |
+| `GET /api/health` | `{"status":"ok"}` |
+
+The dashboard displays the planned route, reported telemetry path (highlighted red on detected
+spans), true simulator path, current UAV marker/heading, latest window prediction, per-detector
+flags, telemetry tiles, scenario truth (*simulation only*), detected spans and a probability
+timeline with threshold and truth-window markers. The server binds `127.0.0.1` by default and stops
+after the mission unless `--linger` is given.
+
+## 7. Validation protocol
+
+### Default benchmark
+
+Seed `20261220`; 110 missions (50 normal, 10 per anomaly class), 77 train / 33 test missions,
+21,062 ticks, 2,283 train windows / 853 test windows (106 anomalous). Metrics on held-out missions:
 
 - binary anomaly detection: precision, recall, F1, accuracy, ROC-AUC, average precision, false
   positive rate and a 2×2 confusion matrix;
@@ -130,61 +180,129 @@ injected label:
 - feature importance: permutation importance on a 40% sample of held-out windows with 3 repeats,
   scoring macro-F1 (the drop when a feature is shuffled).
 
-### Default benchmark result
-
-Seed `20261220`; 110 missions (50 normal, 10 per anomaly class), 77 train / 33 test missions,
-21,062 ticks, 2,283 train windows / 853 test windows (106 anomalous):
+Default result (corrected normal-only scaler):
 
 | Detector | Precision | Recall | F1 | ROC-AUC | FPR |
 |---|---:|---:|---:|---:|---:|
-| HistGradientBoosting (supervised) | 0.959 | 0.887 | 0.922 | 0.995 | 0.005 |
-| MLP autoencoder | 0.867 | 0.613 | 0.718 | 0.973 | 0.013 |
+| HistGradientBoosting (supervised) | 0.959 | 0.887 | **0.922** | 0.995 | 0.005 |
+| MLP autoencoder | 0.887 | 0.443 | 0.591 | 0.958 | 0.008 |
+| LSTM autoencoder | 0.793 | 0.434 | 0.561 | 0.966 | 0.016 |
 | Isolation Forest | 0.722 | 0.245 | 0.366 | 0.907 | 0.013 |
 
-Supervised accuracy is 0.980 and macro-F1 is 0.919. The low Isolation Forest recall at a strict
-1% threshold alongside its high AUC (0.907) is the expected shape of tree-path anomaly scoring:
-ranking is informative, but a single global threshold misses several fault families. Full raw
-metrics are in `docs/results.json`.
+Supervised accuracy is 0.980 and macro-F1 is 0.919. Full raw metrics are in `docs/results.json`.
 
-## 7. Limitations
+### Multi-seed
+
+Five seeds (`20261220, 7, 42, 1234, 2026`) each regenerate 110 missions and retrain all detectors
+from scratch. Report mean ± population standard deviation over the runs:
+
+- supervised macro-F1 **0.935 ± 0.014**, anomaly F1 **0.927 ± 0.013**, ROC-AUC **0.997 ± 0.001**,
+  FPR **0.009 ± 0.002**;
+- unsupervised ROC-AUC: MLP AE 0.975 ± 0.009, LSTM AE 0.973 ± 0.004, Isolation Forest 0.925 ± 0.014.
+
+### Leave-one-mission-family-out (unseen trajectory geometry)
+
+For each family, train on the **training split of the other four families** and test on **all
+missions of the held-out family**. Mean across the five folds: macro-F1 **0.918 ± 0.028**, anomaly F1
+**0.897 ± 0.052**; per-family macro-F1 ranges from 0.876 (`survey`) to 0.960 (`corridor`). The held-out
+geometry and its missions are never seen in training; anomaly semantics and schema are shared.
+
+### Independent second telemetry source (`alt_pure_pursuit_v1`)
+
+`alt_source.py` is a separately coded simulator that emits the same 28 columns:
+
+- unseen shapes `figure8`, ascending `spiral` and zig-zag `cascade` (not in the primary families);
+- pure-pursuit target bearing, first-order turn-rate and airspeed lags, different acceptance radius,
+  hold time, cruise speeds and mission lengths;
+- different wind, sensor noise levels, motor mixing/battery model and its own anomaly planner and
+  six anomaly mechanisms (different parameter ranges and code path);
+- dataset: 36 missions (4 normal per shape, 4 per anomaly class), 2,011 windows, all used as external
+  test data.
+
+Train on the primary training split, evaluate unchanged on the alternate source: supervised accuracy
+0.977, macro-F1 **0.829**, anomaly F1 **0.847**, recall 0.821, ROC-AUC **0.989**, FPR 0.009.
+Per-class F1: gps_jamming 0.94, motor_fault 0.91, compass_fault 0.86, gps_spoofing 0.85,
+waypoint_skip 0.85, **wind_gust 0.41** (domain shift). Unsupervised ROC-AUC: LSTM AE **0.960**
+(FPR 0.012), MLP AE 0.900, Isolation Forest 0.797. This is a cross-simulator check, not PX4/Gazebo
+or real-flight validation.
+
+### Federated learning (FedAvg)
+
+`federated.py` partitions the **normal training windows** into five non-IID clients (one mission
+family per client) and trains a NumPy 57 → 16 → 57 tanh autoencoder for 6 rounds × 2 local Adam
+epochs (same total epoch budget as the centralized baseline):
+
+1. clients send feature mean/variance aggregates; the server combines them into a shared
+   normalisation (no raw windows shared);
+2. each round, clients start from global weights, train locally and return weights; the server
+   performs sample-weighted FedAvg;
+3. after training, each client returns one scalar 99th-percentile reconstruction error; the server
+   combines them into a scalar threshold.
+
+Raw telemetry, raw windows and timestamps never leave a client. Result: federated ROC-AUC **0.968**,
+F1 **0.571**, FPR 0.012; centralized baseline ROC-AUC 0.968, F1 0.559, FPR 0.013. See
+[`VALIDATION.md`](VALIDATION.md) for full tables.
+
+## 8. Limitations
 
 - **Synthetic benchmark only.** These numbers come from simulated telemetry with injected
-  anomalies. They are not evidence of accuracy on real flights; validate on real logs before any
-  operational use.
-- **Simplified physics.** Kinematic autopilot, no full 6-DOF dynamics, no aerodynamic effects
-  beyond wind, no GPS multipath model.
-- **One anomaly per mission, one vehicle.** Multi-fault and multi-UAV interactions are not modelled.
-- **The detector is offline and window-based.** A 4.8 s window means localisation is at window
-  granularity (stride 1.2 s); online/edge deployment needs a streaming pipeline.
-- **Unsupervised thresholds are calibrated on normal training windows.** Mission-to-mission shift
-  makes held-out FPR slightly larger than the nominal 1% quantile (2.6% in an early sample, 1.3%
-  in the default benchmark). Report the measured test FPR, not the calibration target.
+  anomalies from two independently coded simulators. They are not evidence of accuracy on real
+  flights; validate on real logs before any operational use. PX4 SITL/Gazebo are not bundled.
+- **Simplified physics.** The primary airframe is a kinematic autopilot (no 6-DOF dynamics, no
+  detailed aerodynamics beyond wind/GPS models); the alternate source adds lags and different
+  dynamics but remains a simplified simulation.
+- **Domain shift is real.** Cross-source supervised F1 drops from 0.922 to 0.847 and `wind_gust` to
+  0.41 on the alternate source. Synthetic-to-synthetic transfer is useful evidence, not a guarantee.
+- **One anomaly per mission, one vehicle.** Multi-fault and multi-UAV interactions are not modelled;
+  unknown open-set anomaly classes are not evaluated.
+- **Streaming is desktop replay, not onboard flight-controller firmware.** At 5 Hz a 24-tick window
+  spans 4.8 s and scores every 1.2 s, so detection latency is window/stride bound; the dashboard
+  runs on a laptop against a simulated feed, with no hard real-time guarantee.
+- **Federated learning is a software simulation.** Clients are data partitions, not physical
+  drones; only FedAvg weight averaging and scalar threshold exchange are explored.
+- **Unsupervised thresholds shift under domain change.** Thresholds are calibrated at the 99th
+  percentile of normal training scores; measured held-out FPR is reported (0.8–1.6% in the default
+  benchmark, 1.2–6.5% cross-source) rather than assumed equal to the calibration target.
+- **Temporal model is small.** The LSTM autoencoder is a compact NumPy model (hidden 16, 30 epochs,
+  12 pooled timesteps) chosen so the project stays pip-installable without a deep-learning runtime;
+  no Transformer or systematic hyperparameter sweep is included.
 
-## 8. Against real telemetry
+## 9. Against real telemetry
 
 The detector consumes the 28-column schema in [DESIGN.md](DESIGN.md#telemetry-schema). To score a
 real UAV log, export it to that schema (same column names and units; `wp_*` columns can come from
 the mission plan, `x/y/alt` from the autopilot's reported local position, `accel_*` from the IMU
-in the same local frame). Then:
+in the same local frame). Then either score offline or stream:
 
 ```sh
 offcourse detect --model offcourse-demo/model.joblib --telemetry myflight.csv --json
+offcourse live --model offcourse-demo/model.joblib --speed 1   # simulated feed today
 ```
 
 Things to check before trusting the output: coordinate frame/units, sign conventions, whether
 GPS altitude and barometric altitude are both available, whether `accel_x/y` include gravity or
 not, and the sensor rates (the model expects 5 Hz; resample or retrain with a matching window
-duration).
+duration). `StreamingDetector` is designed so an adapter can feed live rows from MAVLink/PX4 or
+AirSim without changing features, models or thresholds.
 
-PX4 SITL / AirSim / Unreal Engine were allowed by the brief but are not bundled. The simulator's
-seam is the telemetry CSV; an adapter from ULog/AirSim recordings to this schema would be a
-natural next step and does not require changing the feature extractor or models.
+PX4 SITL / Gazebo / AirSim / Unreal Engine were allowed by the brief but are not bundled; none was
+installed in the development environment. An adapter from ULog/MAVLink recordings to this schema
+and a PX4 SITL + Gazebo run are the natural next validation steps. The shipped alternate source
+provides an independent-simulator check in the meantime.
 
-## 9. Reproducibility
+## 10. Reproducibility
 
 - Every random draw comes from a seed: mission seeds are derived from the dataset seed, anomaly
-  parameters from mission seed + 7919, model randomness from the training seed.
+  parameters from mission seed + 7919, model randomness from the training seed. LSTM/MLP/federated
+  NumPy initialisations are seeded and deterministic.
 - `python scripts/generate_benchmark.py` regenerates `docs/hero.png`, `docs/results.json` and
   `docs/report.html` with the default seed.
-- `pytest -q` covers the simulator mechanisms, feature extraction, splits/labels, metric
-  calculations, model round-trip, report self-containment and the CLI pipeline.
+- `python scripts/generate_validation.py` regenerates `docs/validation.json` (multi-seed, unseen
+  family, cross-source).
+- `python scripts/generate_federated.py` regenerates `docs/federated.json`.
+- `python scripts/capture_live_dashboard.py --model offcourse-demo/model.joblib` regenerates the
+  committed dashboard screenshot in headless Edge/Chrome if available.
+- `pytest -q` covers the simulator mechanisms, sequence channels, analytic LSTM/MLP gradients,
+  feature extraction, splits/labels, metric calculations, model bundle round-trip, causal streaming
+  parity with offline scoring, live HTTP endpoints, validation aggregations, the alternate source,
+  federated learning, report self-containment and the CLI pipeline (see `tests/`).

@@ -1,0 +1,203 @@
+{
+  "format": "offcourse-federated-v1",
+  "config": {
+    "clients": 5,
+    "rounds": 6,
+    "local_epochs": 2,
+    "hidden": 16,
+    "seed": 20261220,
+    "batch_size": 64,
+    "learning_rate": 0.01
+  },
+  "protocol": {
+    "shared_by_clients": [
+      "model weights each round",
+      "weighted aggregate feature mean/variance",
+      "one scalar 99th-percentile reconstruction error"
+    ],
+    "not_shared": [
+      "raw telemetry",
+      "raw feature windows",
+      "window timestamps"
+    ],
+    "aggregation": "FedAvg weighted by client normal-window count",
+    "clients": "normal training windows partitioned by mission family (non-IID)"
+  },
+  "clients": [
+    {
+      "client_id": "drone-0",
+      "mission_kinds": [
+        "survey"
+      ],
+      "normal_windows": 635,
+      "threshold_quantile": 2.394034
+    },
+    {
+      "client_id": "drone-1",
+      "mission_kinds": [
+        "corridor"
+      ],
+      "normal_windows": 290,
+      "threshold_quantile": 3.278206
+    },
+    {
+      "client_id": "drone-2",
+      "mission_kinds": [
+        "perimeter"
+      ],
+      "normal_windows": 445,
+      "threshold_quantile": 4.826793
+    },
+    {
+      "client_id": "drone-3",
+      "mission_kinds": [
+        "delivery"
+      ],
+      "normal_windows": 256,
+      "threshold_quantile": 3.413968
+    },
+    {
+      "client_id": "drone-4",
+      "mission_kinds": [
+        "orbit"
+      ],
+      "normal_windows": 407,
+      "threshold_quantile": 2.477457
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "global_loss": 0.602278,
+      "mean_local_loss": 0.826609
+    },
+    {
+      "round": 2,
+      "global_loss": 0.426964,
+      "mean_local_loss": 0.488385
+    },
+    {
+      "round": 3,
+      "global_loss": 0.340695,
+      "mean_local_loss": 0.36861
+    },
+    {
+      "round": 4,
+      "global_loss": 0.285671,
+      "mean_local_loss": 0.305097
+    },
+    {
+      "round": 5,
+      "global_loss": 0.248254,
+      "mean_local_loss": 0.268818
+    },
+    {
+      "round": 6,
+      "global_loss": 0.225958,
+      "mean_local_loss": 0.246559
+    }
+  ],
+  "federated": {
+    "threshold": 3.197794,
+    "metrics": {
+      "n": 853,
+      "positive": 106,
+      "accuracy": 0.9191090269636577,
+      "precision": 0.8363636363636363,
+      "recall": 0.4339622641509434,
+      "f1": 0.5714285714285714,
+      "roc_auc": 0.9683261347275895,
+      "average_precision": 0.8103951249147128,
+      "true_negatives": 738,
+      "false_positives": 9,
+      "false_negatives": 60,
+      "true_positives": 46,
+      "false_positive_rate": 0.012048192771084338,
+      "false_negative_rate": 0.5660377358490566,
+      "threshold": 3.1977939307522183,
+      "normal_false_positive_rate": 0.012048192771084338,
+      "per_class_recall": {
+        "gps_spoofing": 1.0,
+        "gps_jamming": 1.0,
+        "wind_gust": 0.23529411764705882,
+        "motor_fault": 0.19047619047619047,
+        "compass_fault": 0.14285714285714285,
+        "waypoint_skip": 0.0
+      },
+      "per_class_support": {
+        "gps_spoofing": 19,
+        "gps_jamming": 16,
+        "wind_gust": 17,
+        "motor_fault": 21,
+        "compass_fault": 21,
+        "waypoint_skip": 12
+      }
+    }
+  },
+  "centralized": {
+    "threshold": 1.586602,
+    "metrics": {
+      "n": 853,
+      "positive": 106,
+      "accuracy": 0.9167643610785463,
+      "precision": 0.8181818181818182,
+      "recall": 0.42452830188679247,
+      "f1": 0.5590062111801242,
+      "roc_auc": 0.9677704528807052,
+      "average_precision": 0.8141105001309036,
+      "true_negatives": 737,
+      "false_positives": 10,
+      "false_negatives": 61,
+      "true_positives": 45,
+      "false_positive_rate": 0.013386880856760375,
+      "false_negative_rate": 0.5754716981132075,
+      "threshold": 1.5866024683094002,
+      "normal_false_positive_rate": 0.013386880856760375,
+      "per_class_recall": {
+        "gps_spoofing": 1.0,
+        "gps_jamming": 1.0,
+        "wind_gust": 0.29411764705882354,
+        "motor_fault": 0.23809523809523808,
+        "compass_fault": 0.0,
+        "waypoint_skip": 0.0
+      },
+      "per_class_support": {
+        "gps_spoofing": 19,
+        "gps_jamming": 16,
+        "wind_gust": 17,
+        "motor_fault": 21,
+        "compass_fault": 21,
+        "waypoint_skip": 12
+      }
+    },
+    "epochs": 12
+  },
+  "data": {
+    "normal_train_windows": 2033,
+    "test_windows": 853,
+    "input_features": 57
+  },
+  "dataset": {
+    "missions": 110,
+    "train_missions": 77,
+    "test_missions": 33,
+    "ticks": 21062,
+    "duration_s": 4190.4,
+    "mission_kinds": {
+      "survey": 22,
+      "corridor": 22,
+      "perimeter": 22,
+      "delivery": 22,
+      "orbit": 22
+    },
+    "labels": {
+      "normal": 0,
+      "gps_spoofing": 10,
+      "gps_jamming": 10,
+      "wind_gust": 10,
+      "motor_fault": 10,
+      "compass_fault": 10,
+      "waypoint_skip": 10
+    }
+  }
+}

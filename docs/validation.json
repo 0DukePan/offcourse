@@ -1,0 +1,2128 @@
+{
+  "format": "offcourse-validation-v1",
+  "config": {
+    "seeds": [
+      20261220,
+      7,
+      42,
+      1234,
+      2026
+    ],
+    "normal_per_kind": 10,
+    "anomaly_per_class": 10,
+    "include_autoencoder": true,
+    "include_temporal": true
+  },
+  "multiseed": {
+    "seeds": [
+      20261220,
+      7,
+      42,
+      1234,
+      2026
+    ],
+    "config": {
+      "normal_per_kind": 10,
+      "anomaly_per_class": 10,
+      "include_autoencoder": true,
+      "include_temporal": true
+    },
+    "runs": [
+      {
+        "seed": 20261220,
+        "dataset": {
+          "missions": 110,
+          "train_missions": 77,
+          "test_missions": 33,
+          "ticks": 21062,
+          "duration_s": 4190.4,
+          "mission_kinds": {
+            "survey": 22,
+            "corridor": 22,
+            "perimeter": 22,
+            "delivery": 22,
+            "orbit": 22
+          },
+          "labels": {
+            "normal": 0,
+            "gps_spoofing": 10,
+            "gps_jamming": 10,
+            "wind_gust": 10,
+            "motor_fault": 10,
+            "compass_fault": 10,
+            "waypoint_skip": 10
+          }
+        },
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.9800703399765534,
+            "macro_f1": 0.9190873722688445,
+            "anomaly_precision": 0.9591836734693877,
+            "anomaly_recall": 0.8867924528301887,
+            "anomaly_f1": 0.9215686274509803,
+            "roc_auc": 0.9947083933217145,
+            "false_positive_rate": 0.00535475234270415,
+            "per_class_f1": {
+              "normal": 0.9893475366178429,
+              "gps_spoofing": 1.0,
+              "gps_jamming": 0.9696969696969697,
+              "wind_gust": 0.875,
+              "motor_fault": 0.8333333333333334,
+              "compass_fault": 0.9090909090909091,
+              "waypoint_skip": 0.8571428571428571
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.7222222222222222,
+              "recall": 0.24528301886792453,
+              "f1": 0.36619718309859156,
+              "roc_auc": 0.9065191583945846,
+              "false_positive_rate": 0.013386880856760375,
+              "per_class_recall": {
+                "gps_spoofing": 0.42105263157894735,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.11764705882352941,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.8867924528301887,
+              "recall": 0.44339622641509435,
+              "f1": 0.5911949685534591,
+              "roc_auc": 0.9581217953575308,
+              "false_positive_rate": 0.008032128514056224,
+              "per_class_recall": {
+                "gps_spoofing": 0.9473684210526315,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.23529411764705882,
+                "motor_fault": 0.19047619047619047,
+                "compass_fault": 0.23809523809523808,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.7931034482758621,
+              "recall": 0.4339622641509434,
+              "f1": 0.5609756097560976,
+              "roc_auc": 0.9663559899977268,
+              "false_positive_rate": 0.01606425702811245,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.35294117647058826,
+                "motor_fault": 0.0,
+                "compass_fault": 0.23809523809523808,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "seed": 7,
+        "dataset": {
+          "missions": 110,
+          "train_missions": 77,
+          "test_missions": 33,
+          "ticks": 20870,
+          "duration_s": 4152.0,
+          "mission_kinds": {
+            "survey": 22,
+            "corridor": 22,
+            "perimeter": 22,
+            "delivery": 22,
+            "orbit": 22
+          },
+          "labels": {
+            "normal": 0,
+            "gps_spoofing": 10,
+            "gps_jamming": 10,
+            "wind_gust": 10,
+            "motor_fault": 10,
+            "compass_fault": 10,
+            "waypoint_skip": 10
+          }
+        },
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.984766050054407,
+            "macro_f1": 0.9486066858958946,
+            "anomaly_precision": 0.9385964912280702,
+            "anomaly_recall": 0.9385964912280702,
+            "anomaly_f1": 0.9385964912280702,
+            "roc_auc": 0.9977552577094911,
+            "false_positive_rate": 0.008695652173913044,
+            "per_class_f1": {
+              "normal": 0.991304347826087,
+              "gps_spoofing": 0.9361702127659575,
+              "gps_jamming": 0.9714285714285714,
+              "wind_gust": 0.8333333333333334,
+              "motor_fault": 0.9777777777777777,
+              "compass_fault": 0.9302325581395349,
+              "waypoint_skip": 1.0
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.6774193548387096,
+              "recall": 0.18421052631578946,
+              "f1": 0.2896551724137931,
+              "roc_auc": 0.9224147324833825,
+              "false_positive_rate": 0.012422360248447204,
+              "per_class_recall": {
+                "gps_spoofing": 0.08333333333333333,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.1111111111111111,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.8555555555555555,
+              "recall": 0.6754385964912281,
+              "f1": 0.7549019607843137,
+              "roc_auc": 0.9854854527623407,
+              "false_positive_rate": 0.016149068322981366,
+              "per_class_recall": {
+                "gps_spoofing": 0.9166666666666666,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.6111111111111112,
+                "motor_fault": 0.9090909090909091,
+                "compass_fault": 0.3181818181818182,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.7916666666666666,
+              "recall": 0.5,
+              "f1": 0.6129032258064516,
+              "roc_auc": 0.9745995423340962,
+              "false_positive_rate": 0.018633540372670808,
+              "per_class_recall": {
+                "gps_spoofing": 0.9583333333333334,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.5,
+                "motor_fault": 0.0,
+                "compass_fault": 0.36363636363636365,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "seed": 42,
+        "dataset": {
+          "missions": 110,
+          "train_missions": 77,
+          "test_missions": 33,
+          "ticks": 20952,
+          "duration_s": 4168.4,
+          "mission_kinds": {
+            "survey": 22,
+            "corridor": 22,
+            "perimeter": 22,
+            "delivery": 22,
+            "orbit": 22
+          },
+          "labels": {
+            "normal": 0,
+            "gps_spoofing": 10,
+            "gps_jamming": 10,
+            "wind_gust": 10,
+            "motor_fault": 10,
+            "compass_fault": 10,
+            "waypoint_skip": 10
+          }
+        },
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.9785310734463277,
+            "macro_f1": 0.9253173931940083,
+            "anomaly_precision": 0.9142857142857143,
+            "anomaly_recall": 0.9056603773584906,
+            "anomaly_f1": 0.909952606635071,
+            "roc_auc": 0.9961973502555284,
+            "false_positive_rate": 0.011553273427471117,
+            "per_class_f1": {
+              "normal": 0.9878127004490058,
+              "gps_spoofing": 0.9444444444444444,
+              "gps_jamming": 0.9375,
+              "wind_gust": 0.9523809523809523,
+              "motor_fault": 0.9523809523809523,
+              "compass_fault": 0.7027027027027027,
+              "waypoint_skip": 1.0
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.6896551724137931,
+              "recall": 0.18867924528301888,
+              "f1": 0.2962962962962963,
+              "roc_auc": 0.9480102695763799,
+              "false_positive_rate": 0.011553273427471117,
+              "per_class_recall": {
+                "gps_spoofing": 0.29411764705882354,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.0,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.8169014084507042,
+              "recall": 0.5471698113207547,
+              "f1": 0.655367231638418,
+              "roc_auc": 0.9747983626807469,
+              "false_positive_rate": 0.01668806161745828,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.3333333333333333,
+                "motor_fault": 0.9047619047619048,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.7846153846153846,
+              "recall": 0.4811320754716981,
+              "f1": 0.5964912280701754,
+              "roc_auc": 0.9753675491074673,
+              "false_positive_rate": 0.01797175866495507,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.47619047619047616,
+                "motor_fault": 0.0,
+                "compass_fault": 0.42857142857142855,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "seed": 1234,
+        "dataset": {
+          "missions": 110,
+          "train_missions": 77,
+          "test_missions": 33,
+          "ticks": 21163,
+          "duration_s": 4210.6,
+          "mission_kinds": {
+            "survey": 22,
+            "corridor": 22,
+            "perimeter": 22,
+            "delivery": 22,
+            "orbit": 22
+          },
+          "labels": {
+            "normal": 0,
+            "gps_spoofing": 10,
+            "gps_jamming": 10,
+            "wind_gust": 10,
+            "motor_fault": 10,
+            "compass_fault": 10,
+            "waypoint_skip": 10
+          }
+        },
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.9819915254237288,
+            "macro_f1": 0.9285203202377347,
+            "anomaly_precision": 0.9313725490196079,
+            "anomaly_recall": 0.9047619047619048,
+            "anomaly_f1": 0.9178743961352657,
+            "roc_auc": 0.996515125716556,
+            "false_positive_rate": 0.00834326579261025,
+            "per_class_f1": {
+              "normal": 0.9898869720404521,
+              "gps_spoofing": 0.972972972972973,
+              "gps_jamming": 0.9375,
+              "wind_gust": 0.75,
+              "motor_fault": 0.9545454545454546,
+              "compass_fault": 0.8947368421052632,
+              "waypoint_skip": 1.0
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.8076923076923077,
+              "recall": 0.2,
+              "f1": 0.32061068702290074,
+              "roc_auc": 0.9153754469606674,
+              "false_positive_rate": 0.0059594755661501785,
+              "per_class_recall": {
+                "gps_spoofing": 0.2222222222222222,
+                "gps_jamming": 0.9411764705882353,
+                "wind_gust": 0.0,
+                "motor_fault": 0.047619047619047616,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.7676767676767676,
+              "recall": 0.7238095238095238,
+              "f1": 0.7450980392156863,
+              "roc_auc": 0.9789772404790283,
+              "false_positive_rate": 0.027413587604290822,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.7222222222222222,
+                "motor_fault": 0.9523809523809523,
+                "compass_fault": 0.42105263157894735,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.7391304347826086,
+              "recall": 0.4857142857142857,
+              "f1": 0.5862068965517241,
+              "roc_auc": 0.9747091208354617,
+              "false_positive_rate": 0.021454112038140644,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 0.9411764705882353,
+                "wind_gust": 0.2777777777777778,
+                "motor_fault": 0.0,
+                "compass_fault": 0.631578947368421,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "seed": 2026,
+        "dataset": {
+          "missions": 110,
+          "train_missions": 77,
+          "test_missions": 33,
+          "ticks": 21157,
+          "duration_s": 4209.4,
+          "mission_kinds": {
+            "survey": 22,
+            "corridor": 22,
+            "perimeter": 22,
+            "delivery": 22,
+            "orbit": 22
+          },
+          "labels": {
+            "normal": 0,
+            "gps_spoofing": 10,
+            "gps_jamming": 10,
+            "wind_gust": 10,
+            "motor_fault": 10,
+            "compass_fault": 10,
+            "waypoint_skip": 10
+          }
+        },
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.9870689655172413,
+            "macro_f1": 0.9558582599433273,
+            "anomaly_precision": 0.9292035398230089,
+            "anomaly_recall": 0.963302752293578,
+            "anomaly_f1": 0.9459459459459459,
+            "roc_auc": 0.9973451624827772,
+            "false_positive_rate": 0.009768009768009768,
+            "per_class_f1": {
+              "normal": 0.99265605875153,
+              "gps_spoofing": 0.9375,
+              "gps_jamming": 0.972972972972973,
+              "wind_gust": 0.9,
+              "motor_fault": 0.9545454545454546,
+              "compass_fault": 0.9333333333333333,
+              "waypoint_skip": 1.0
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.7575757575757576,
+              "recall": 0.22935779816513763,
+              "f1": 0.352112676056338,
+              "roc_auc": 0.9329681531516394,
+              "false_positive_rate": 0.009768009768009768,
+              "per_class_recall": {
+                "gps_spoofing": 0.3125,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.05555555555555555,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.8157894736842105,
+              "recall": 0.5688073394495413,
+              "f1": 0.6702702702702703,
+              "roc_auc": 0.9799710992371542,
+              "false_positive_rate": 0.017094017094017096,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.5,
+                "motor_fault": 0.6363636363636364,
+                "compass_fault": 0.18181818181818182,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.821917808219178,
+              "recall": 0.5504587155963303,
+              "f1": 0.6593406593406593,
+              "roc_auc": 0.9763417011123432,
+              "false_positive_rate": 0.015873015873015872,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 0.9473684210526315,
+                "wind_gust": 0.7222222222222222,
+                "motor_fault": 0.0,
+                "compass_fault": 0.5909090909090909,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      }
+    ],
+    "summary": {
+      "supervised": {
+        "accuracy": {
+          "mean": 0.9824855908836516,
+          "std": 0.0030959186955197096,
+          "n": 5,
+          "values": [
+            0.9800703399765534,
+            0.984766050054407,
+            0.9785310734463277,
+            0.9819915254237288,
+            0.9870689655172413
+          ]
+        },
+        "macro_f1": {
+          "mean": 0.9354780063079617,
+          "std": 0.014198713353483673,
+          "n": 5,
+          "values": [
+            0.9190873722688445,
+            0.9486066858958946,
+            0.9253173931940083,
+            0.9285203202377347,
+            0.9558582599433273
+          ]
+        },
+        "anomaly_precision": {
+          "mean": 0.9345283935651578,
+          "std": 0.014645898622701745,
+          "n": 5,
+          "values": [
+            0.9591836734693877,
+            0.9385964912280702,
+            0.9142857142857143,
+            0.9313725490196079,
+            0.9292035398230089
+          ]
+        },
+        "anomaly_recall": {
+          "mean": 0.9198227956944465,
+          "std": 0.027427600508927223,
+          "n": 5,
+          "values": [
+            0.8867924528301887,
+            0.9385964912280702,
+            0.9056603773584906,
+            0.9047619047619048,
+            0.963302752293578
+          ]
+        },
+        "anomaly_f1": {
+          "mean": 0.9267876134790667,
+          "std": 0.013390982119463577,
+          "n": 5,
+          "values": [
+            0.9215686274509803,
+            0.9385964912280702,
+            0.909952606635071,
+            0.9178743961352657,
+            0.9459459459459459
+          ]
+        },
+        "roc_auc": {
+          "mean": 0.9965042578972134,
+          "std": 0.0010575028166293489,
+          "n": 5,
+          "values": [
+            0.9947083933217145,
+            0.9977552577094911,
+            0.9961973502555284,
+            0.996515125716556,
+            0.9973451624827772
+          ]
+        },
+        "false_positive_rate": {
+          "mean": 0.008742990700941665,
+          "std": 0.0020293118637408508,
+          "n": 5,
+          "values": [
+            0.00535475234270415,
+            0.008695652173913044,
+            0.011553273427471117,
+            0.00834326579261025,
+            0.009768009768009768
+          ]
+        }
+      },
+      "unsupervised": {
+        "autoencoder": {
+          "precision": {
+            "mean": 0.8285431316394852,
+            "std": 0.040312663611043055,
+            "n": 5,
+            "values": [
+              0.8867924528301887,
+              0.8555555555555555,
+              0.8169014084507042,
+              0.7676767676767676,
+              0.8157894736842105
+            ]
+          },
+          "recall": {
+            "mean": 0.5917242994972285,
+            "std": 0.09896069597732494,
+            "n": 5,
+            "values": [
+              0.44339622641509435,
+              0.6754385964912281,
+              0.5471698113207547,
+              0.7238095238095238,
+              0.5688073394495413
+            ]
+          },
+          "f1": {
+            "mean": 0.6833664940924296,
+            "std": 0.06062865090809814,
+            "n": 5,
+            "values": [
+              0.5911949685534591,
+              0.7549019607843137,
+              0.655367231638418,
+              0.7450980392156863,
+              0.6702702702702703
+            ]
+          },
+          "roc_auc": {
+            "mean": 0.9754707901033601,
+            "std": 0.009319669758520503,
+            "n": 5,
+            "values": [
+              0.9581217953575308,
+              0.9854854527623407,
+              0.9747983626807469,
+              0.9789772404790283,
+              0.9799710992371542
+            ]
+          },
+          "false_positive_rate": {
+            "mean": 0.017075372630560758,
+            "std": 0.006159015345018692,
+            "n": 5,
+            "values": [
+              0.008032128514056224,
+              0.016149068322981366,
+              0.01668806161745828,
+              0.027413587604290822,
+              0.017094017094017096
+            ]
+          },
+          "per_class_recall": {
+            "gps_spoofing": {
+              "mean": 0.9728070175438596,
+              "std": 0.034690736725061753,
+              "n": 5,
+              "values": [
+                0.9473684210526315,
+                0.9166666666666666,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "gps_jamming": {
+              "mean": 1.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "wind_gust": {
+              "mean": 0.48039215686274506,
+              "std": 0.17756860050655315,
+              "n": 5,
+              "values": [
+                0.23529411764705882,
+                0.6111111111111112,
+                0.3333333333333333,
+                0.7222222222222222,
+                0.5
+              ]
+            },
+            "motor_fault": {
+              "mean": 0.7186147186147186,
+              "std": 0.28680102912433625,
+              "n": 5,
+              "values": [
+                0.19047619047619047,
+                0.9090909090909091,
+                0.9047619047619048,
+                0.9523809523809523,
+                0.6363636363636364
+              ]
+            },
+            "compass_fault": {
+              "mean": 0.2318295739348371,
+              "std": 0.141100974390896,
+              "n": 5,
+              "values": [
+                0.23809523809523808,
+                0.3181818181818182,
+                0.0,
+                0.42105263157894735,
+                0.18181818181818182
+              ]
+            },
+            "waypoint_skip": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "isolation_forest": {
+          "precision": {
+            "mean": 0.730912962948558,
+            "std": 0.04742419795717108,
+            "n": 5,
+            "values": [
+              0.7222222222222222,
+              0.6774193548387096,
+              0.6896551724137931,
+              0.8076923076923077,
+              0.7575757575757576
+            ]
+          },
+          "recall": {
+            "mean": 0.2095061177263741,
+            "std": 0.023824641471996068,
+            "n": 5,
+            "values": [
+              0.24528301886792453,
+              0.18421052631578946,
+              0.18867924528301888,
+              0.2,
+              0.22935779816513763
+            ]
+          },
+          "f1": {
+            "mean": 0.32497440297758395,
+            "std": 0.030082311526798123,
+            "n": 5,
+            "values": [
+              0.36619718309859156,
+              0.2896551724137931,
+              0.2962962962962963,
+              0.32061068702290074,
+              0.352112676056338
+            ]
+          },
+          "roc_auc": {
+            "mean": 0.9250575521133308,
+            "std": 0.014379183183900027,
+            "n": 5,
+            "values": [
+              0.9065191583945846,
+              0.9224147324833825,
+              0.9480102695763799,
+              0.9153754469606674,
+              0.9329681531516394
+            ]
+          },
+          "false_positive_rate": {
+            "mean": 0.010617999973367728,
+            "std": 0.002616160804862679,
+            "n": 5,
+            "values": [
+              0.013386880856760375,
+              0.012422360248447204,
+              0.011553273427471117,
+              0.0059594755661501785,
+              0.009768009768009768
+            ]
+          },
+          "per_class_recall": {
+            "gps_spoofing": {
+              "mean": 0.2666451668386653,
+              "std": 0.11160259349379331,
+              "n": 5,
+              "values": [
+                0.42105263157894735,
+                0.08333333333333333,
+                0.29411764705882354,
+                0.2222222222222222,
+                0.3125
+              ]
+            },
+            "gps_jamming": {
+              "mean": 0.9882352941176471,
+              "std": 0.02352941176470589,
+              "n": 5,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                0.9411764705882353,
+                1.0
+              ]
+            },
+            "wind_gust": {
+              "mean": 0.056862745098039215,
+              "std": 0.051197793536120625,
+              "n": 5,
+              "values": [
+                0.11764705882352941,
+                0.1111111111111111,
+                0.0,
+                0.0,
+                0.05555555555555555
+              ]
+            },
+            "motor_fault": {
+              "mean": 0.009523809523809523,
+              "std": 0.019047619047619046,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.047619047619047616,
+                0.0
+              ]
+            },
+            "compass_fault": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "waypoint_skip": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "temporal": {
+          "precision": {
+            "mean": 0.7860867485119399,
+            "std": 0.026725623333039805,
+            "n": 5,
+            "values": [
+              0.7931034482758621,
+              0.7916666666666666,
+              0.7846153846153846,
+              0.7391304347826086,
+              0.821917808219178
+            ]
+          },
+          "recall": {
+            "mean": 0.49025346818665144,
+            "std": 0.03739564234617934,
+            "n": 5,
+            "values": [
+              0.4339622641509434,
+              0.5,
+              0.4811320754716981,
+              0.4857142857142857,
+              0.5504587155963303
+            ]
+          },
+          "f1": {
+            "mean": 0.6031835239050216,
+            "std": 0.03274934253393796,
+            "n": 5,
+            "values": [
+              0.5609756097560976,
+              0.6129032258064516,
+              0.5964912280701754,
+              0.5862068965517241,
+              0.6593406593406593
+            ]
+          },
+          "roc_auc": {
+            "mean": 0.9734747806774189,
+            "std": 0.0036129674856365483,
+            "n": 5,
+            "values": [
+              0.9663559899977268,
+              0.9745995423340962,
+              0.9753675491074673,
+              0.9747091208354617,
+              0.9763417011123432
+            ]
+          },
+          "false_positive_rate": {
+            "mean": 0.01799933679537897,
+            "std": 0.0020299862600170345,
+            "n": 5,
+            "values": [
+              0.01606425702811245,
+              0.018633540372670808,
+              0.01797175866495507,
+              0.021454112038140644,
+              0.015873015873015872
+            ]
+          },
+          "per_class_recall": {
+            "gps_spoofing": {
+              "mean": 0.9916666666666668,
+              "std": 0.016666666666666653,
+              "n": 5,
+              "values": [
+                1.0,
+                0.9583333333333334,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "gps_jamming": {
+              "mean": 0.9777089783281735,
+              "std": 0.0273709425452636,
+              "n": 5,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                0.9411764705882353,
+                0.9473684210526315
+              ]
+            },
+            "wind_gust": {
+              "mean": 0.4658263305322129,
+              "std": 0.15173623474713516,
+              "n": 5,
+              "values": [
+                0.35294117647058826,
+                0.5,
+                0.47619047619047616,
+                0.2777777777777778,
+                0.7222222222222222
+              ]
+            },
+            "motor_fault": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "compass_fault": {
+              "mean": 0.4505582137161085,
+              "std": 0.14535901588330846,
+              "n": 5,
+              "values": [
+                0.23809523809523808,
+                0.36363636363636365,
+                0.42857142857142855,
+                0.631578947368421,
+                0.5909090909090909
+              ]
+            },
+            "waypoint_skip": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      },
+      "per_class_f1": {
+        "normal": {
+          "mean": 0.9902015231369836,
+          "std": 0.0016598600290249229,
+          "n": 5,
+          "values": [
+            0.9893475366178429,
+            0.991304347826087,
+            0.9878127004490058,
+            0.9898869720404521,
+            0.99265605875153
+          ]
+        },
+        "gps_spoofing": {
+          "mean": 0.958217526036675,
+          "std": 0.024772953109670003,
+          "n": 5,
+          "values": [
+            1.0,
+            0.9361702127659575,
+            0.9444444444444444,
+            0.972972972972973,
+            0.9375
+          ]
+        },
+        "gps_jamming": {
+          "mean": 0.9578197028197029,
+          "std": 0.01662331504235745,
+          "n": 5,
+          "values": [
+            0.9696969696969697,
+            0.9714285714285714,
+            0.9375,
+            0.9375,
+            0.972972972972973
+          ]
+        },
+        "wind_gust": {
+          "mean": 0.8621428571428572,
+          "std": 0.06804027085520666,
+          "n": 5,
+          "values": [
+            0.875,
+            0.8333333333333334,
+            0.9523809523809523,
+            0.75,
+            0.9
+          ]
+        },
+        "motor_fault": {
+          "mean": 0.9345165945165945,
+          "std": 0.05144128316994999,
+          "n": 5,
+          "values": [
+            0.8333333333333334,
+            0.9777777777777777,
+            0.9523809523809523,
+            0.9545454545454546,
+            0.9545454545454546
+          ]
+        },
+        "compass_fault": {
+          "mean": 0.8740192690743486,
+          "std": 0.08681785042899667,
+          "n": 5,
+          "values": [
+            0.9090909090909091,
+            0.9302325581395349,
+            0.7027027027027027,
+            0.8947368421052632,
+            0.9333333333333333
+          ]
+        },
+        "waypoint_skip": {
+          "mean": 0.9714285714285715,
+          "std": 0.05714285714285716,
+          "n": 5,
+          "values": [
+            0.8571428571428571,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "family_holdout": {
+    "seed": 20261220,
+    "families": [
+      "survey",
+      "corridor",
+      "perimeter",
+      "delivery",
+      "orbit"
+    ],
+    "records": [
+      {
+        "family": "survey",
+        "train_windows": 1575,
+        "test_windows": 823,
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.9574726609963548,
+            "macro_f1": 0.8763306212866462,
+            "anomaly_precision": 0.69,
+            "anomaly_recall": 0.9452054794520548,
+            "anomaly_f1": 0.7976878612716763,
+            "roc_auc": 0.9939908675799086,
+            "false_positive_rate": 0.04133333333333333,
+            "per_class_f1": {
+              "normal": 0.9762389680923286,
+              "gps_spoofing": 0.9655172413793104,
+              "gps_jamming": 1.0,
+              "wind_gust": 1.0,
+              "motor_fault": 1.0,
+              "compass_fault": 0.96,
+              "waypoint_skip": 0.23255813953488372
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.75,
+              "recall": 0.2465753424657534,
+              "f1": 0.3711340206185567,
+              "roc_auc": 0.9408219178082191,
+              "false_positive_rate": 0.008,
+              "per_class_recall": {
+                "gps_spoofing": 0.35714285714285715,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.0,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.8867924528301887,
+              "recall": 0.6438356164383562,
+              "f1": 0.746031746031746,
+              "roc_auc": 0.9873789954337899,
+              "false_positive_rate": 0.008,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 0.7692307692307693,
+                "wind_gust": 0.25,
+                "motor_fault": 0.6153846153846154,
+                "compass_fault": 0.9230769230769231,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.7692307692307693,
+              "recall": 0.547945205479452,
+              "f1": 0.64,
+              "roc_auc": 0.9876164383561644,
+              "false_positive_rate": 0.016,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.08333333333333333,
+                "motor_fault": 0.0,
+                "compass_fault": 0.9230769230769231,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "family": "corridor",
+        "train_windows": 1957,
+        "test_windows": 540,
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.987037037037037,
+            "macro_f1": 0.9604420354141913,
+            "anomaly_precision": 0.971830985915493,
+            "anomaly_recall": 0.9324324324324325,
+            "anomaly_f1": 0.9517241379310345,
+            "roc_auc": 0.9990140354947221,
+            "false_positive_rate": 0.004291845493562232,
+            "per_class_f1": {
+              "normal": 0.9925133689839573,
+              "gps_spoofing": 1.0,
+              "gps_jamming": 1.0,
+              "wind_gust": 0.9565217391304348,
+              "motor_fault": 0.9032258064516129,
+              "compass_fault": 0.9375,
+              "waypoint_skip": 0.9333333333333333
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.75,
+              "recall": 0.20270270270270271,
+              "f1": 0.3191489361702128,
+              "roc_auc": 0.9259656652360514,
+              "false_positive_rate": 0.01072961373390558,
+              "per_class_recall": {
+                "gps_spoofing": 0.36363636363636365,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.0,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.8837209302325582,
+              "recall": 0.5135135135135135,
+              "f1": 0.6495726495726496,
+              "roc_auc": 0.9750028998956037,
+              "false_positive_rate": 0.01072961373390558,
+              "per_class_recall": {
+                "gps_spoofing": 0.8181818181818182,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.3333333333333333,
+                "motor_fault": 0.47058823529411764,
+                "compass_fault": 0.4,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.8461538461538461,
+              "recall": 0.44594594594594594,
+              "f1": 0.584070796460177,
+              "roc_auc": 0.9679561535784711,
+              "false_positive_rate": 0.012875536480686695,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.4166666666666667,
+                "motor_fault": 0.0,
+                "compass_fault": 0.4,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "family": "perimeter",
+        "train_windows": 1767,
+        "test_windows": 584,
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.9811643835616438,
+            "macro_f1": 0.9306801109877237,
+            "anomaly_precision": 0.96875,
+            "anomaly_recall": 0.8732394366197183,
+            "anomaly_f1": 0.9185185185185185,
+            "roc_auc": 0.9957444471899624,
+            "false_positive_rate": 0.003898635477582846,
+            "per_class_f1": {
+              "normal": 0.989351403678606,
+              "gps_spoofing": 0.9285714285714286,
+              "gps_jamming": 1.0,
+              "wind_gust": 0.8695652173913043,
+              "motor_fault": 1.0,
+              "compass_fault": 0.7272727272727273,
+              "waypoint_skip": 1.0
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.7407407407407407,
+              "recall": 0.28169014084507044,
+              "f1": 0.40816326530612246,
+              "roc_auc": 0.933421189907476,
+              "false_positive_rate": 0.01364522417153996,
+              "per_class_recall": {
+                "gps_spoofing": 0.6923076923076923,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.0,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.7419354838709677,
+              "recall": 0.647887323943662,
+              "f1": 0.6917293233082706,
+              "roc_auc": 0.9716113444801362,
+              "false_positive_rate": 0.031189083820662766,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.23076923076923078,
+                "motor_fault": 1.0,
+                "compass_fault": 0.5,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.7727272727272727,
+              "recall": 0.4788732394366197,
+              "f1": 0.591304347826087,
+              "roc_auc": 0.9755374351371386,
+              "false_positive_rate": 0.01949317738791423,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.3076923076923077,
+                "motor_fault": 0.0,
+                "compass_fault": 0.42857142857142855,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "family": "delivery",
+        "train_windows": 1990,
+        "test_windows": 481,
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.975051975051975,
+            "macro_f1": 0.9052928302146238,
+            "anomaly_precision": 0.9411764705882353,
+            "anomaly_recall": 0.8888888888888888,
+            "anomaly_f1": 0.9142857142857143,
+            "roc_auc": 0.9859752784569411,
+            "false_positive_rate": 0.009779951100244499,
+            "per_class_f1": {
+              "normal": 0.9854014598540146,
+              "gps_spoofing": 0.9285714285714286,
+              "gps_jamming": 1.0,
+              "wind_gust": 0.9166666666666666,
+              "motor_fault": 0.9166666666666666,
+              "compass_fault": 0.9230769230769231,
+              "waypoint_skip": 0.6666666666666666
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.7777777777777778,
+              "recall": 0.2916666666666667,
+              "f1": 0.42424242424242425,
+              "roc_auc": 0.9199606085302906,
+              "false_positive_rate": 0.014669926650366748,
+              "per_class_recall": {
+                "gps_spoofing": 0.46153846153846156,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.16666666666666666,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.8148148148148148,
+              "recall": 0.6111111111111112,
+              "f1": 0.6984126984126984,
+              "roc_auc": 0.9690641130127683,
+              "false_positive_rate": 0.02444987775061125,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.5833333333333334,
+                "motor_fault": 0.8461538461538461,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.8409090909090909,
+              "recall": 0.5138888888888888,
+              "f1": 0.6379310344827587,
+              "roc_auc": 0.9622045639771801,
+              "false_positive_rate": 0.017114914425427872,
+              "per_class_recall": {
+                "gps_spoofing": 1.0,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.4166666666666667,
+                "motor_fault": 0.0,
+                "compass_fault": 0.46153846153846156,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "family": "orbit",
+        "train_windows": 1843,
+        "test_windows": 708,
+        "metrics": {
+          "supervised": {
+            "accuracy": 0.981638418079096,
+            "macro_f1": 0.9147754913970167,
+            "anomaly_precision": 0.8840579710144928,
+            "anomaly_recall": 0.9242424242424242,
+            "anomaly_f1": 0.9037037037037037,
+            "roc_auc": 0.9902765977532333,
+            "false_positive_rate": 0.012461059190031152,
+            "per_class_f1": {
+              "normal": 0.9898516783762685,
+              "gps_spoofing": 1.0,
+              "gps_jamming": 0.8571428571428571,
+              "wind_gust": 0.7777777777777778,
+              "motor_fault": 0.8695652173913043,
+              "compass_fault": 0.9090909090909091,
+              "waypoint_skip": 1.0
+            }
+          },
+          "unsupervised": {
+            "isolation_forest": {
+              "precision": 0.6551724137931034,
+              "recall": 0.2878787878787879,
+              "f1": 0.4,
+              "roc_auc": 0.9182006985745303,
+              "false_positive_rate": 0.01557632398753894,
+              "per_class_recall": {
+                "gps_spoofing": 0.6666666666666666,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.2,
+                "motor_fault": 0.0,
+                "compass_fault": 0.0,
+                "waypoint_skip": 0.0
+              }
+            },
+            "autoencoder": {
+              "precision": 0.7755102040816326,
+              "recall": 0.5757575757575758,
+              "f1": 0.6608695652173913,
+              "roc_auc": 0.9510761823845937,
+              "false_positive_rate": 0.017133956386292833,
+              "per_class_recall": {
+                "gps_spoofing": 0.9166666666666666,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.3,
+                "motor_fault": 0.5,
+                "compass_fault": 0.6,
+                "waypoint_skip": 0.0
+              }
+            },
+            "temporal": {
+              "precision": 0.72,
+              "recall": 0.5454545454545454,
+              "f1": 0.6206896551724138,
+              "roc_auc": 0.9359482677239687,
+              "false_positive_rate": 0.021806853582554516,
+              "per_class_recall": {
+                "gps_spoofing": 0.9166666666666666,
+                "gps_jamming": 1.0,
+                "wind_gust": 0.6,
+                "motor_fault": 0.0,
+                "compass_fault": 0.6666666666666666,
+                "waypoint_skip": 0.0
+              }
+            }
+          }
+        }
+      }
+    ],
+    "summary": {
+      "supervised": {
+        "accuracy": {
+          "mean": 0.9764728949452213,
+          "std": 0.0102305590880985,
+          "n": 5,
+          "values": [
+            0.9574726609963548,
+            0.987037037037037,
+            0.9811643835616438,
+            0.975051975051975,
+            0.981638418079096
+          ]
+        },
+        "macro_f1": {
+          "mean": 0.9175042178600403,
+          "std": 0.027817581947936945,
+          "n": 5,
+          "values": [
+            0.8763306212866462,
+            0.9604420354141913,
+            0.9306801109877237,
+            0.9052928302146238,
+            0.9147754913970167
+          ]
+        },
+        "anomaly_precision": {
+          "mean": 0.8911630855036442,
+          "std": 0.10539966581236472,
+          "n": 5,
+          "values": [
+            0.69,
+            0.971830985915493,
+            0.96875,
+            0.9411764705882353,
+            0.8840579710144928
+          ]
+        },
+        "anomaly_recall": {
+          "mean": 0.9128017323271036,
+          "std": 0.027214907564802035,
+          "n": 5,
+          "values": [
+            0.9452054794520548,
+            0.9324324324324325,
+            0.8732394366197183,
+            0.8888888888888888,
+            0.9242424242424242
+          ]
+        },
+        "anomaly_f1": {
+          "mean": 0.8971839871421295,
+          "std": 0.0522766584924717,
+          "n": 5,
+          "values": [
+            0.7976878612716763,
+            0.9517241379310345,
+            0.9185185185185185,
+            0.9142857142857143,
+            0.9037037037037037
+          ]
+        },
+        "roc_auc": {
+          "mean": 0.9930002452949533,
+          "std": 0.004504354873354127,
+          "n": 5,
+          "values": [
+            0.9939908675799086,
+            0.9990140354947221,
+            0.9957444471899624,
+            0.9859752784569411,
+            0.9902765977532333
+          ]
+        },
+        "false_positive_rate": {
+          "mean": 0.014352964918950814,
+          "std": 0.013877688356564232,
+          "n": 5,
+          "values": [
+            0.04133333333333333,
+            0.004291845493562232,
+            0.003898635477582846,
+            0.009779951100244499,
+            0.012461059190031152
+          ]
+        }
+      },
+      "unsupervised": {
+        "autoencoder": {
+          "precision": {
+            "mean": 0.8205547771660324,
+            "std": 0.05765474235651106,
+            "n": 5,
+            "values": [
+              0.8867924528301887,
+              0.8837209302325582,
+              0.7419354838709677,
+              0.8148148148148148,
+              0.7755102040816326
+            ]
+          },
+          "recall": {
+            "mean": 0.5984210281528437,
+            "std": 0.049786254268815396,
+            "n": 5,
+            "values": [
+              0.6438356164383562,
+              0.5135135135135135,
+              0.647887323943662,
+              0.6111111111111112,
+              0.5757575757575758
+            ]
+          },
+          "f1": {
+            "mean": 0.6893231965085512,
+            "std": 0.03374606108991998,
+            "n": 5,
+            "values": [
+              0.746031746031746,
+              0.6495726495726496,
+              0.6917293233082706,
+              0.6984126984126984,
+              0.6608695652173913
+            ]
+          },
+          "roc_auc": {
+            "mean": 0.9708267070413783,
+            "std": 0.01170661740742814,
+            "n": 5,
+            "values": [
+              0.9873789954337899,
+              0.9750028998956037,
+              0.9716113444801362,
+              0.9690641130127683,
+              0.9510761823845937
+            ]
+          },
+          "false_positive_rate": {
+            "mean": 0.018300506338294487,
+            "std": 0.0085873148623837,
+            "n": 5,
+            "values": [
+              0.008,
+              0.01072961373390558,
+              0.031189083820662766,
+              0.02444987775061125,
+              0.017133956386292833
+            ]
+          },
+          "per_class_recall": {
+            "gps_spoofing": {
+              "mean": 0.946969696969697,
+              "std": 0.07202948075154371,
+              "n": 5,
+              "values": [
+                1.0,
+                0.8181818181818182,
+                1.0,
+                1.0,
+                0.9166666666666666
+              ]
+            },
+            "gps_jamming": {
+              "mean": 0.9538461538461538,
+              "std": 0.0923076923076923,
+              "n": 5,
+              "values": [
+                0.7692307692307693,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "wind_gust": {
+              "mean": 0.3394871794871795,
+              "std": 0.12718930896731007,
+              "n": 5,
+              "values": [
+                0.25,
+                0.3333333333333333,
+                0.23076923076923078,
+                0.5833333333333334,
+                0.3
+              ]
+            },
+            "motor_fault": {
+              "mean": 0.6864253393665158,
+              "std": 0.20505077946112146,
+              "n": 5,
+              "values": [
+                0.6153846153846154,
+                0.47058823529411764,
+                1.0,
+                0.8461538461538461,
+                0.5
+              ]
+            },
+            "compass_fault": {
+              "mean": 0.48461538461538467,
+              "std": 0.2992693271578542,
+              "n": 5,
+              "values": [
+                0.9230769230769231,
+                0.4,
+                0.5,
+                0.0,
+                0.6
+              ]
+            },
+            "waypoint_skip": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "isolation_forest": {
+          "precision": {
+            "mean": 0.7347381864623242,
+            "std": 0.0416773203645203,
+            "n": 5,
+            "values": [
+              0.75,
+              0.75,
+              0.7407407407407407,
+              0.7777777777777778,
+              0.6551724137931034
+            ]
+          },
+          "recall": {
+            "mean": 0.26210272811179625,
+            "std": 0.03373888315037475,
+            "n": 5,
+            "values": [
+              0.2465753424657534,
+              0.20270270270270271,
+              0.28169014084507044,
+              0.2916666666666667,
+              0.2878787878787879
+            ]
+          },
+          "f1": {
+            "mean": 0.3845377292674632,
+            "std": 0.03695690528341015,
+            "n": 5,
+            "values": [
+              0.3711340206185567,
+              0.3191489361702128,
+              0.40816326530612246,
+              0.42424242424242425,
+              0.4
+            ]
+          },
+          "roc_auc": {
+            "mean": 0.9276740160113135,
+            "std": 0.008462342347736872,
+            "n": 5,
+            "values": [
+              0.9408219178082191,
+              0.9259656652360514,
+              0.933421189907476,
+              0.9199606085302906,
+              0.9182006985745303
+            ]
+          },
+          "false_positive_rate": {
+            "mean": 0.012524217708670246,
+            "std": 0.0027880180914573813,
+            "n": 5,
+            "values": [
+              0.008,
+              0.01072961373390558,
+              0.01364522417153996,
+              0.014669926650366748,
+              0.01557632398753894
+            ]
+          },
+          "per_class_recall": {
+            "gps_spoofing": {
+              "mean": 0.5082584082584083,
+              "std": 0.14484578992302377,
+              "n": 5,
+              "values": [
+                0.35714285714285715,
+                0.36363636363636365,
+                0.6923076923076923,
+                0.46153846153846156,
+                0.6666666666666666
+              ]
+            },
+            "gps_jamming": {
+              "mean": 1.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "wind_gust": {
+              "mean": 0.07333333333333333,
+              "std": 0.09043106644167025,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.16666666666666666,
+                0.2
+              ]
+            },
+            "motor_fault": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "compass_fault": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "waypoint_skip": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "temporal": {
+          "precision": {
+            "mean": 0.7898041958041958,
+            "std": 0.047695925051995824,
+            "n": 5,
+            "values": [
+              0.7692307692307693,
+              0.8461538461538461,
+              0.7727272727272727,
+              0.8409090909090909,
+              0.72
+            ]
+          },
+          "recall": {
+            "mean": 0.5064215650410904,
+            "std": 0.03929314940090789,
+            "n": 5,
+            "values": [
+              0.547945205479452,
+              0.44594594594594594,
+              0.4788732394366197,
+              0.5138888888888888,
+              0.5454545454545454
+            ]
+          },
+          "f1": {
+            "mean": 0.6147991667882874,
+            "std": 0.02324264361939354,
+            "n": 5,
+            "values": [
+              0.64,
+              0.584070796460177,
+              0.591304347826087,
+              0.6379310344827587,
+              0.6206896551724138
+            ]
+          },
+          "roc_auc": {
+            "mean": 0.9658525717545847,
+            "std": 0.017201528333141793,
+            "n": 5,
+            "values": [
+              0.9876164383561644,
+              0.9679561535784711,
+              0.9755374351371386,
+              0.9622045639771801,
+              0.9359482677239687
+            ]
+          },
+          "false_positive_rate": {
+            "mean": 0.017458096375316663,
+            "std": 0.0030429235302140076,
+            "n": 5,
+            "values": [
+              0.016,
+              0.012875536480686695,
+              0.01949317738791423,
+              0.017114914425427872,
+              0.021806853582554516
+            ]
+          },
+          "per_class_recall": {
+            "gps_spoofing": {
+              "mean": 0.9833333333333334,
+              "std": 0.03333333333333335,
+              "n": 5,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                0.9166666666666666
+              ]
+            },
+            "gps_jamming": {
+              "mean": 1.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            "wind_gust": {
+              "mean": 0.3648717948717949,
+              "std": 0.1692241645952839,
+              "n": 5,
+              "values": [
+                0.08333333333333333,
+                0.4166666666666667,
+                0.3076923076923077,
+                0.4166666666666667,
+                0.6
+              ]
+            },
+            "motor_fault": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "compass_fault": {
+              "mean": 0.575970695970696,
+              "std": 0.19722852640721616,
+              "n": 5,
+              "values": [
+                0.9230769230769231,
+                0.4,
+                0.42857142857142855,
+                0.46153846153846156,
+                0.6666666666666666
+              ]
+            },
+            "waypoint_skip": {
+              "mean": 0.0,
+              "std": 0.0,
+              "n": 5,
+              "values": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        }
+      },
+      "per_class_f1": {
+        "normal": {
+          "mean": 0.986671375797035,
+          "std": 0.0056898783002289005,
+          "n": 5,
+          "values": [
+            0.9762389680923286,
+            0.9925133689839573,
+            0.989351403678606,
+            0.9854014598540146,
+            0.9898516783762685
+          ]
+        },
+        "gps_spoofing": {
+          "mean": 0.9645320197044336,
+          "std": 0.031947626339095474,
+          "n": 5,
+          "values": [
+            0.9655172413793104,
+            1.0,
+            0.9285714285714286,
+            0.9285714285714286,
+            1.0
+          ]
+        },
+        "gps_jamming": {
+          "mean": 0.9714285714285713,
+          "std": 0.05714285714285716,
+          "n": 5,
+          "values": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.8571428571428571
+          ]
+        },
+        "wind_gust": {
+          "mean": 0.9041062801932368,
+          "std": 0.0764888549847057,
+          "n": 5,
+          "values": [
+            1.0,
+            0.9565217391304348,
+            0.8695652173913043,
+            0.9166666666666666,
+            0.7777777777777778
+          ]
+        },
+        "motor_fault": {
+          "mean": 0.9378915381019167,
+          "std": 0.05298229194520478,
+          "n": 5,
+          "values": [
+            1.0,
+            0.9032258064516129,
+            1.0,
+            0.9166666666666666,
+            0.8695652173913043
+          ]
+        },
+        "compass_fault": {
+          "mean": 0.891388111888112,
+          "std": 0.08376792544445713,
+          "n": 5,
+          "values": [
+            0.96,
+            0.9375,
+            0.7272727272727273,
+            0.9230769230769231,
+            0.9090909090909091
+          ]
+        },
+        "waypoint_skip": {
+          "mean": 0.7665116279069767,
+          "std": 0.2939178338367593,
+          "n": 5,
+          "values": [
+            0.23255813953488372,
+            0.9333333333333333,
+            1.0,
+            0.6666666666666666,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "cross_source": {
+    "training_source": "offcourse primary behavioural simulator",
+    "test_source": "alt_pure_pursuit_v1",
+    "unseen_shapes": [
+      "figure8",
+      "spiral",
+      "cascade"
+    ],
+    "seed": 20261220,
+    "alternate": {
+      "missions": 36,
+      "windows": 2011,
+      "label_counts": {
+        "compass_fault": 28,
+        "gps_jamming": 23,
+        "gps_spoofing": 26,
+        "motor_fault": 26,
+        "normal": 1866,
+        "waypoint_skip": 15,
+        "wind_gust": 27
+      },
+      "metrics": {
+        "supervised": {
+          "accuracy": 0.9771258080556937,
+          "macro_f1": 0.8291275131419893,
+          "anomaly_precision": 0.875,
+          "anomaly_recall": 0.8206896551724138,
+          "anomaly_f1": 0.8469750889679716,
+          "roc_auc": 0.9894777691540082,
+          "false_positive_rate": 0.009110396570203644,
+          "per_class_f1": {
+            "normal": 0.9885057471264368,
+            "gps_spoofing": 0.8524590163934426,
+            "gps_jamming": 0.9387755102040817,
+            "wind_gust": 0.4117647058823529,
+            "motor_fault": 0.9090909090909091,
+            "compass_fault": 0.8571428571428571,
+            "waypoint_skip": 0.8461538461538461
+          }
+        },
+        "unsupervised": {
+          "isolation_forest": {
+            "precision": 0.38578680203045684,
+            "recall": 0.5241379310344828,
+            "f1": 0.4444444444444444,
+            "roc_auc": 0.7972317699671064,
+            "false_positive_rate": 0.06484458735262594,
+            "per_class_recall": {
+              "gps_spoofing": 0.9230769230769231,
+              "gps_jamming": 1.0,
+              "wind_gust": 0.5185185185185185,
+              "motor_fault": 0.0,
+              "compass_fault": 0.39285714285714285,
+              "waypoint_skip": 0.26666666666666666
+            }
+          },
+          "autoencoder": {
+            "precision": 0.6857142857142857,
+            "recall": 0.496551724137931,
+            "f1": 0.576,
+            "roc_auc": 0.8997967254314965,
+            "false_positive_rate": 0.017684887459807074,
+            "per_class_recall": {
+              "gps_spoofing": 1.0,
+              "gps_jamming": 1.0,
+              "wind_gust": 0.6296296296296297,
+              "motor_fault": 0.0,
+              "compass_fault": 0.17857142857142858,
+              "waypoint_skip": 0.06666666666666667
+            }
+          },
+          "temporal": {
+            "precision": 0.75,
+            "recall": 0.45517241379310347,
+            "f1": 0.5665236051502146,
+            "roc_auc": 0.9597405477325647,
+            "false_positive_rate": 0.011789924973204717,
+            "per_class_recall": {
+              "gps_spoofing": 1.0,
+              "gps_jamming": 1.0,
+              "wind_gust": 0.6296296296296297,
+              "motor_fault": 0.0,
+              "compass_fault": 0.0,
+              "waypoint_skip": 0.0
+            }
+          }
+        }
+      }
+    }
+  }
+}

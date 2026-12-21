@@ -66,6 +66,7 @@ def test_simulate_train_detect_pipeline(tmp_path, capsys) -> None:
             "--seed",
             "11",
             "--no-autoencoder",
+            "--no-temporal",
         ]
     ) == 0
     out = capsys.readouterr().out
@@ -81,6 +82,7 @@ def test_simulate_train_detect_pipeline(tmp_path, capsys) -> None:
     assert "supervised" in results["models"]
     assert "isolation_forest" in results["models"]["unsupervised"]
     assert "autoencoder" not in results["models"]["unsupervised"]
+    assert "temporal" not in results["models"]["unsupervised"]
 
     manifest = json.loads((dataset_dir / "manifest.json").read_text(encoding="utf-8"))
     telemetry_path = dataset_dir / manifest["missions"][0]["telemetry"]

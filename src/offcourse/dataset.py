@@ -30,6 +30,7 @@ from .config import (
 )
 from .features import FEATURE_NAMES, WindowInfo, extract_windows
 from .missions import MissionPlan, Waypoint, create_mission
+from .sequences import SEQUENCE_CHANNELS, SEQUENCE_LENGTH, extract_sequences
 from .simulator import SimulationResult, simulate_mission
 from .telemetry import (
     TELEMETRY_COLUMNS,
@@ -108,25 +109,32 @@ class WindowDataset:
     y: np.ndarray
     split: np.ndarray
     mission_id: np.ndarray
+    mission_kind: np.ndarray
     start_s: np.ndarray
     end_s: np.ndarray
     center_s: np.ndarray
     feature_names: tuple[str, ...] = FEATURE_NAMES
+    X_seq: np.ndarray | None = None
 
     def __len__(self) -> int:
         return int(self.X.shape[0])
 
     def subset(self, split_name: str) -> "WindowDataset":
-        mask = self.split == split_name
+        return self.where(self.split == split_name)
+
+    def where(self, mask: np.ndarray) -> "WindowDataset":
+        mask = np.asarray(mask, dtype=bool)
         return WindowDataset(
             X=self.X[mask],
             y=self.y[mask],
             split=self.split[mask],
             mission_id=self.mission_id[mask],
+            mission_kind=self.mission_kind[mask],
             start_s=self.start_s[mask],
             end_s=self.end_s[mask],
             center_s=self.center_s[mask],
             feature_names=self.feature_names,
+            X_seq=None if self.X_seq is None else self.X_seq[mask],
         )
 
     def label_counts(self) -> dict[str, int]:
@@ -178,19 +186,25 @@ class Dataset:
         stride: int = WINDOW_STRIDE,
     ) -> WindowDataset:
         features: list[np.ndarray] = []
+        sequences: list[np.ndarray] = []
         labels: list[str] = []
         splits: list[str] = []
         mission_ids: list[str] = []
+        mission_kinds: list[str] = []
         starts: list[float] = []
         ends: list[float] = []
         centers: list[float] = []
         for record in self.missions:
-            matrix, windows = extract_windows(record.columns(), window_ticks, stride)
-            for vector, window in zip(matrix, windows):
+            columns = record.columns()
+            matrix, windows = extract_windows(columns, window_ticks, stride)
+            seq_matrix = extract_sequences(columns, windows, SEQUENCE_LENGTH)
+            for vector, seq, window in zip(matrix, seq_matrix, windows):
                 features.append(vector)
+                sequences.append(seq)
                 labels.append(label_at(record, window))
                 splits.append(record.split)
                 mission_ids.append(record.mission_id)
+                mission_kinds.append(record.kind)
                 starts.append(window.start_s)
                 ends.append(window.end_s)
                 centers.append(window.center_s)
@@ -200,18 +214,22 @@ class Dataset:
                 y=np.empty(0, dtype=object),
                 split=np.empty(0, dtype=object),
                 mission_id=np.empty(0, dtype=object),
+                mission_kind=np.empty(0, dtype=object),
                 start_s=np.empty(0, dtype=float),
                 end_s=np.empty(0, dtype=float),
                 center_s=np.empty(0, dtype=float),
+                X_seq=np.empty((0, SEQUENCE_LENGTH, len(SEQUENCE_CHANNELS))),
             )
         return WindowDataset(
             X=np.vstack(features),
             y=np.asarray(labels, dtype=object),
             split=np.asarray(splits, dtype=object),
             mission_id=np.asarray(mission_ids, dtype=object),
+            mission_kind=np.asarray(mission_kinds, dtype=object),
             start_s=np.asarray(starts, dtype=float),
             end_s=np.asarray(ends, dtype=float),
             center_s=np.asarray(centers, dtype=float),
+            X_seq=np.stack(sequences, axis=0),
         )
 
 
@@ -425,6 +443,36 @@ def load_dataset(path: str | Path) -> Dataset:
             )
         )
     return Dataset(root=root, manifest=manifest, missions=missions)
+
+
+def generate_in_memory(
+    seed: int = DEFAULT_SEED,
+    normal_per_kind: int = DEFAULT_NORMAL_PER_KIND,
+    anomaly_per_class: int = DEFAULT_ANOMALY_PER_CLASS,
+    config: SimConfig | None = None,
+) -> Dataset:
+    """Generate a dataset in memory without writing telemetry CSV files.
+
+    Used by validation loops and tests where persistence is unnecessary.
+    """
+    cfg = config or SimConfig()
+    specs = build_mission_specs(seed, normal_per_kind, anomaly_per_class)
+    records = [generate_mission(spec, cfg) for spec in specs]
+    split_counts = {
+        "train": sum(1 for record in records if record.split == "train"),
+        "test": sum(1 for record in records if record.split == "test"),
+    }
+    manifest: dict[str, object] = {
+        "format": DATASET_FORMAT,
+        "tool": f"offcourse {__version__}",
+        "seed": int(seed),
+        "split": split_counts,
+        "mission_kinds": list(MISSION_KINDS),
+        "anomaly_kinds": list(ANOMALY_KINDS),
+        "window": {"ticks": WINDOW_TICKS, "stride": WINDOW_STRIDE, "dt_s": cfg.dt_s},
+        "missions": [record.to_manifest_entry() for record in records],
+    }
+    return Dataset(root=Path("."), manifest=manifest, missions=records)
 
 
 def generate_dataset(

@@ -325,6 +325,20 @@ def _window_feature_vector(a: Mapping[str, np.ndarray]) -> np.ndarray:
     return np.asarray([_finite(value) for value in values], dtype=float)
 
 
+def window_feature_vector(columns: Mapping[str, np.ndarray]) -> np.ndarray:
+    """Compute the feature vector for exactly one slice of telemetry."""
+    for column in TELEMETRY_COLUMNS:
+        if column not in columns:
+            raise ValueError(f"missing telemetry column: {column}")
+    if len(columns["t_s"]) < 2:
+        raise ValueError("a window needs at least two ticks")
+    sliced = {column: np.asarray(columns[column], dtype=float) for column in TELEMETRY_COLUMNS}
+    vector = _window_feature_vector(sliced)
+    if not np.all(np.isfinite(vector)):
+        raise ValueError("non-finite feature vector")
+    return vector
+
+
 def extract_windows(
     columns: Mapping[str, np.ndarray],
     window_ticks: int = WINDOW_TICKS,
