@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  MPLBACKEND: Agg
+
+jobs:
+  test:
+    name: tests (python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Show version
+        run: offcourse --version
+
+      # End-to-end smoke run of the real CLI and report pipeline on a small,
+      # fast dataset. The full default benchmark is exercised by the tests and
+      # documented in docs/results.json.
+      - name: Smoke-run the pipeline
+        run: |
+          offcourse demo --out ci-demo --seed 7 --normal-per-kind 2 --anomaly-per-class 2 --no-autoencoder
+          test -s ci-demo/report.html
+          test -s ci-demo/model.joblib
+          test -s ci-demo/results.json
