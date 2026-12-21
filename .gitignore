@@ -15,8 +15,8 @@ htmlcov/
 offcourse-demo/
 offcourse-dataset/
 *.joblib
-report.html
-results.json
+/report.html
+/results.json
 
 # Editor / OS
 .vscode/
