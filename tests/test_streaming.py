@@ -39,6 +39,39 @@ def test_streaming_events_match_offline_window_scores(trained, tiny_dataset) -> 
     assert detector.summary()["scored_windows"] == len(emitted)
 
 
+def test_streaming_event_exposes_per_branch_detector_payloads(trained, tiny_dataset) -> None:
+    bundle = trained.bundle
+    record = next(mission for mission in tiny_dataset.missions if mission.anomaly_kind == "gps_spoofing")
+    detector = StreamingDetector(bundle, threshold=0.5)
+    events = [event for row in record.rows if (event := detector.feed(row)) is not None]
+    detector.finish()
+    assert events
+    event = events[0]
+    detectors = event["detectors"]
+    assert detectors["supervised"]["anomaly_score"] == event["anomaly_prob"]
+    assert detectors["supervised"]["confidence"] == event["confidence"]
+    assert detectors["supervised"]["label"] == event["label"]
+    assert detectors["supervised"]["detected"] == event["detected"]
+    probs = detectors["supervised"]["probabilities"]
+    assert set(probs) == set(bundle.classes)
+    assert abs(sum(probs.values()) - 1.0) < 1e-4
+    assert detectors["isolation_forest"]["threshold"] == pytest.approx(bundle.iforest_threshold, abs=1e-4)
+    assert detectors["isolation_forest"]["detected"] == event["isolation_forest_anomaly"]
+    assert detectors["isolation_forest"]["score_threshold_ratio"] == pytest.approx(
+        detectors["isolation_forest"]["anomaly_score"] / bundle.iforest_threshold, rel=1e-3
+    )
+    assert "autoencoder" in detectors and "temporal" in detectors
+    # Unsupervised branch scores are not probabilities: ratios can exceed 1.
+    for branch in ("autoencoder", "temporal"):
+        assert detectors[branch]["threshold"] == pytest.approx(
+            getattr(bundle, f"{branch}_threshold"), abs=1e-4
+        )
+        assert detectors[branch]["anomaly_score"] >= 0.0
+    spans = detector.spans()
+    if spans:
+        assert all("first_detected_s" in span for span in spans)
+
+
 def test_streaming_never_scores_before_a_full_window_and_tracks_spans(trained, tiny_dataset) -> None:
     bundle = trained.bundle
     record = next(mission for mission in tiny_dataset.missions if mission.anomaly_kind == "gps_spoofing")

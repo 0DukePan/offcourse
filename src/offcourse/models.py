@@ -71,6 +71,32 @@ class TrainingResult:
     results: dict[str, Any]
 
 
+def _normal_feature_stats(normal_features: np.ndarray) -> dict[str, dict[str, float | int]]:
+    """Per-feature descriptive statistics computed from normal training rows only.
+
+    These baselines are used to explain per-window deviations in the web platform.
+    They are intentionally computed only from ``normal_features`` so anomaly rows
+    cannot influence baseline ranges.
+    """
+    stats: dict[str, dict[str, float | int]] = {}
+    for index, name in enumerate(FEATURE_NAMES):
+        column = np.asarray(normal_features[:, index], dtype=float)
+        quantiles = np.quantile(column, [0.01, 0.05, 0.5, 0.95, 0.99])
+        stats[name] = {
+            "mean": round(float(np.mean(column)), 6),
+            "std": round(float(np.std(column)), 6),
+            "min": round(float(np.min(column)), 6),
+            "p01": round(float(quantiles[0]), 6),
+            "p05": round(float(quantiles[1]), 6),
+            "p50": round(float(quantiles[2]), 6),
+            "p95": round(float(quantiles[3]), 6),
+            "p99": round(float(quantiles[4]), 6),
+            "max": round(float(np.max(column)), 6),
+            "count": int(len(column)),
+        }
+    return stats
+
+
 def _class_weights(y: np.ndarray) -> np.ndarray:
     labels, counts = np.unique(y, return_counts=True)
     total = len(y)
@@ -201,7 +227,9 @@ def fit_bundle(
         metadata={
             "seed": int(seed),
             "train_windows": int(X_train.shape[0]),
+            "normal_train_windows": int(len(normal_features)),
             "scaler_scope": "normal_train_only",
+            "normal_feature_stats": _normal_feature_stats(normal_features),
         },
     )
 

@@ -18,6 +18,19 @@ offcourse-dataset/
 /report.html
 /results.json
 
+# Committed web platform default artifact
+!artifacts/models/default/model.joblib
+data/
+
+# Web frontend build / test outputs
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/playwright-report/
+frontend/test-results/
+frontend/coverage/
+frontend/e2e/.data/
+
 # Editor / OS
 .vscode/
 .idea/

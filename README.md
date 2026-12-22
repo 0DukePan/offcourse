@@ -7,8 +7,9 @@
 **Every UAV mission has a plan. Offcourse shows when — and how — it leaves it.**
 
 A deterministic UAV flight simulator, an anomaly injector, and a machine-learning benchmark that
-turns telemetry into a labelled, reproducible, self-contained anomaly report — now with a temporal
-LSTM autoencoder, causal real-time detection, a live 3D dashboard, multi-seed / unseen-trajectory /
+turns telemetry into a labelled, reproducible, self-contained anomaly report — with a temporal
+LSTM autoencoder, causal real-time detection, a live 3D dashboard, an interactive 3D mission-control
+web platform with a GLB digital twin and deterministic replay/seek, multi-seed / unseen-trajectory /
 cross-source validation, and a simulated federated-learning experiment.
 
 [![CI](https://github.com/0DukePan/offcourse/actions/workflows/ci.yml/badge.svg)](https://github.com/0DukePan/offcourse/actions/workflows/ci.yml)
@@ -35,7 +36,10 @@ cross-source validation, and a simulated federated-learning experiment.
    (`alt_pure_pursuit_v1`) with different shapes, controller, sensor noise and anomaly mechanisms.
 5. **Streams and visualises** — `offcourse live` scores telemetry tick-by-tick with the same
    causal window pipeline and serves a dependency-free 3D dashboard (planned route, reported and
-   true tracks, detected spans, probability timeline).
+   true tracks, detected spans, probability timeline), and `offcourse serve` adds an interactive
+   3D mission-control web platform (FastAPI + WebSocket + React/Three.js/ECharts) with a GLB
+   digital twin, three separate trajectories, deterministic seek, per-branch comparison, anomaly
+   cues, explanations, event metrics and report export.
 6. **Explores federated learning** — five non-IID "drone" clients train a shared reconstruction
    autoencoder with FedAvg while exchanging only weights, aggregate normalisation statistics and a
    scalar threshold quantile.
@@ -106,6 +110,58 @@ probability timeline, detected spans and the injected truth clearly labelled *si
   `--threshold`, `--speed`, `--linger`, `--open`. Port `0` picks a free port.
 - **Reproduce the committed screenshot** (requires Microsoft Edge or Chrome):
   `python scripts/capture_live_dashboard.py --model offcourse-demo/model.joblib --out docs/live-dashboard.png`.
+
+## Interactive 3D web platform (v0.3.0)
+
+![offcourse interactive 3D UAV simulation and anomaly monitoring platform](docs/web-app.png)
+
+`offcourse serve` adds a single-origin FastAPI + WebSocket backend and a React/TypeScript/Three.js/
+ECharts SPA (see [docs/WEB_PLATFORM.md](docs/WEB_PLATFORM.md)):
+
+- **Digital twin** — a locally loaded, project-owned MIT-licensed GLB quadcopter with PBR
+  materials, procedural PMREM environment, ACES tone mapping, dynamic shadows, procedural terrain
+  and instanced buildings/trees. Asset provenance and checksum:
+  [docs/GLB_LICENSE.md](docs/GLB_LICENSE.md).
+- **Three trajectories never conflated** — planned route (cyan dashed), simulator physical truth
+  (green, simulation/independent only), measured GPS telemetry (violet dashed, always used by
+  inference/navigation), plus red ML-detected overlays. Recording sessions follow measured GPS and
+  state explicitly that physical truth is unavailable.
+- **Causal streaming** — one telemetry tick at a time through the existing `StreamingDetector` and
+  model bundle; every available branch is compared per window (supervised HGB, Isolation Forest,
+  MLP autoencoder, LSTM autoencoder). Truth labels/markers are separate and never passed to
+  inference. Explanations show affected signals versus the normal-training baseline.
+- **Deterministic seek and replay** — interactive timeline and tick/time seek (`latest row with
+  t_s <= target`) rebuild detector state from the causal prefix; slow motion 0.25×/0.5×, up to 8×,
+  pause/resume/restart; sequence/generation-safe WebSocket reconnect with bounded buffers.
+- **Anomaly-specific visuals** — GPS offset vector/ghost marker, GNSS jitter/HDOP ring, wind
+  flow/airspeed vectors, per-rotor normalized motor bars/arcs, compass error ring, skipped-waypoint
+  ghosts; all derived from actual telemetry/model output.
+- **Honest semantics** — motors labeled normalized output (0–1), never RPM; confidence vs
+  uncalibrated anomaly score vs unsupervised score/threshold ratio vs heuristic severity are kept
+  distinct; source-mode badges say precomputed simulation/independent playback or recording replay,
+  never live telemetry. There is no connected live sensor/PX4 feed; see
+  [docs/PX4_INTEGRATION.md](docs/PX4_INTEGRATION.md).
+- **Navigation/uncertainty HUD** — cross-track/altitude/heading errors, target distance, GPS
+  quality, GPS–baro/IMU/gyro residuals, class entropy and score/threshold indicators, with explicit
+  unavailable placeholders.
+- **Cameras, PiP and adaptive quality** — Orbit/Follow/FPV/Top with smooth transitions, optional
+  secondary PiP camera, fullscreen 3D mode, Auto/High/Balanced/Performance tiers from measured FPS.
+- **Reports, validation and insights** — JSON/HTML mission reports from actual session state,
+  committed validation/model artifacts, per-model event metrics (precision/recall/latency/FP/missed)
+  when truth exists, and explicit unavailable states when it does not.
+
+```sh
+pip install -e ".[web]"
+cd frontend && npm ci && npm run build && cd ..
+offcourse serve --host 127.0.0.1 --port 8000     # http://127.0.0.1:8000/
+# or build/run the multi-stage Dockerfile
+docker build -t offcourse-web:0.3.0 . && docker run --rm -p 8000:8000 offcourse-web:0.3.0
+```
+
+The committed default bundle in `artifacts/models/default/` is built by
+`python scripts/build_web_artifact.py` using the unchanged default benchmark pipeline.
+More screenshots: [anomaly inspector view](docs/web-app-anomaly.png),
+[1440×900](docs/web-app-1440x900.png), [1024×768](docs/web-app-1024x768.png).
 
 ## The anomalies
 
@@ -179,6 +235,8 @@ pip install -e .
 
 offcourse demo --out offcourse-demo --open      # generate, train 4 detectors, evaluate, write report.html
 offcourse live --model offcourse-demo/model.joblib --open   # real-time replay + 3D dashboard
+pip install -e ".[web]"                         # interactive 3D web platform runtime
+offcourse serve --port 8000                     # FastAPI + WebSocket + built SPA (see docs/WEB_PLATFORM.md)
 offcourse validate --out validation.json        # multi-seed + unseen family + cross-source suite
 offcourse federated --data offcourse-demo/dataset --out federated.json  # FedAvg experiment
 offcourse simulate --out dataset                # dataset only (manifest.json + telemetry/*.csv)
@@ -186,6 +244,20 @@ offcourse train --data dataset --model model.joblib --results results.json --rep
 offcourse detect --model model.joblib --telemetry dataset/telemetry/<mission>.csv
 offcourse detect --model model.joblib --telemetry dataset/telemetry/<mission>.csv --json
 ```
+
+Frontend development and verification:
+
+```sh
+cd frontend
+npm ci
+npm run dev               # Vite dev server with /api and /ws proxy to 127.0.0.1:8000
+npm run typecheck && npm test && npm run build
+npx playwright install --with-deps chromium
+npx playwright test       # deterministic E2E + multi-resolution screenshots
+```
+
+Python tests (`pytest -q`) include the web API/WebSocket/seek/robustness suite; CI also runs the
+frontend unit/build, Playwright E2E and a Docker build/health smoke job.
 
 `detect` scores recorded telemetry offline and prints merged anomaly spans or JSON with every window
 score:
@@ -211,9 +283,13 @@ Useful flags: `--seed`, `--normal-per-kind`, `--anomaly-per-class`, `--no-autoen
   available in the development environment, and the self-contained simulators keep every experiment
   deterministic and CI-friendly. The 28-column schema and `StreamingDetector` are the plug-in seam
   for ULog/MAVLink or simulator exports; see [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
-- **No onboard flight-controller deployment.** The streaming detector and 3D dashboard run real-time
-  on a laptop against a simulated feed; they are not embedded firmware, do not claim hard real-time
-  latency and do not control a vehicle.
+- **No onboard flight-controller deployment.** The streaming detector, web platform and 3D
+  dashboards run real-time on a laptop against simulated/replayed telemetry; they are not embedded
+  firmware, do not claim hard real-time latency and do not control a vehicle.
+- **No live external telemetry adapter.** Simulation and independent sessions are precomputed
+  simulator playback with online causal per-window inference; recording sessions are CSV replay. No
+  hardware/PX4/MAVLink feed is connected (`live_telemetry` is reserved and the UI entry is disabled);
+  model confidence/anomaly scores are uncalibrated and operational severity is a display heuristic.
 - **Federated learning is a simulated experiment.** Clients are non-IID partitions of simulated
   normal windows, not deployed drones; weight aggregation is FedAvg with scalar threshold exchange.
 - **No intent verdicts.** An anomaly class is a behaviour label, not an accusation about an
@@ -227,8 +303,12 @@ Useful flags: `--seed`, `--normal-per-kind`, `--anomaly-per-class`, `--no-autoen
 | [docs/PROJET.md](docs/PROJET.md) | French project brief: context, objectives, method, results, limits |
 | [docs/REVIEW-UPGRADE.md](docs/REVIEW-UPGRADE.md) | point-by-point response to the project review (French), with evidence and remaining limits |
 | [docs/VALIDATION.md](docs/VALIDATION.md) | multi-seed, unseen-family, cross-source and federated validation report |
-| [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | simulator equations, anomaly mechanisms, features, models, streaming, validation protocol, limits |
-| [docs/DESIGN.md](docs/DESIGN.md) | module map, data flow, telemetry schema, CLI, HTTP and model-bundle contracts |
+| [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | simulator equations, anomaly mechanisms, features, models, streaming, validation protocol, web score semantics, limits |
+| [docs/DESIGN.md](docs/DESIGN.md) | module map, data flow, telemetry schema, CLI, web HTTP/WS and model-bundle contracts |
+| [docs/WEB_PLATFORM.md](docs/WEB_PLATFORM.md) | interactive 3D platform architecture, protocol, causal/seek semantics, trajectories, anomaly cues, score terminology, performance/reconnect, Docker/tests |
+| [docs/PX4_INTEGRATION.md](docs/PX4_INTEGRATION.md) | future live-adapter seam, PX4 topic/unit mapping and verification checklist (not implemented) |
+| [docs/GLB_LICENSE.md](docs/GLB_LICENSE.md) | project-owned quadcopter GLB provenance, MIT license record, checksum and rotor structure |
+| [docs/web-app.png](docs/web-app.png) | primary 1920×1080 screenshot of the interactive web platform |
 | [docs/report.html](docs/report.html) | committed self-contained benchmark report |
 | [docs/results.json](docs/results.json) | raw default benchmark metrics |
 | [docs/validation.json](docs/validation.json) | raw multi-seed / family-holdout / cross-source metrics |
@@ -254,13 +334,21 @@ src/offcourse/
   streaming.py       causal tick-by-tick window scorer + span tracker
   live.py            live replay session + local HTTP server
   dashboard_page.py  embedded 3D dashboard HTML/CSS/JS (Canvas, no external assets)
-  alt_source.py      independent pure-pursuit second telemetry source
+  adapters.py        PreparedMission/TelemetrySource seam + documented PX4 mapping skeleton
+  event_metrics.py   per-branch SpanTracker and event-level precision/recall/latency metrics
+  navigation.py      causal cross-track/altitude/heading errors, GPS quality and sensor residuals
+  explanations.py    baseline deviations, observed-window metrics, score definitions, severity heuristic
+  alt_source.py      independent pure-pursuit second telemetry source (+ true-trajectory bundle)
   validation.py      multi-seed, leave-one-family-out, cross-source validation
   federated.py       NumPy MLP autoencoder + FedAvg experiment
-  cli.py             demo / live / validate / federated / simulate / train / detect / version
-tests/               simulator, temporal, streaming, live, validation, alt-source, federated, CLI tests
-docs/                brief, validation, methodology, design, benchmark artefacts, screenshot
-scripts/             benchmark / validation / federated / live-screenshot regeneration
+  web/               FastAPI app, session manager/causal seek, model registry, recordings, reports
+  cli.py             demo / live / serve / validate / federated / simulate / train / detect / version
+frontend/            React+TS/Vite SPA: R3F 3D digital twin, ECharts, bounded store, Playwright E2E
+artifacts/models/    committed default web model bundle + companion model-info.json
+tests/               simulator, temporal, streaming, live, validation, alt-source, federated, web, CLI tests
+docs/                brief, validation, methodology, design, web platform, PX4 integration, GLB license, screenshots
+scripts/             benchmark / validation / federated / web-artifact / screenshot regeneration
+Dockerfile           multi-stage Node build + Python web runtime; docker-compose.yml provided
 ```
 
 ## License

@@ -164,6 +164,67 @@ flags, telemetry tiles, scenario truth (*simulation only*), detected spans and a
 timeline with threshold and truth-window markers. The server binds `127.0.0.1` by default and stops
 after the mission unless `--linger` is given.
 
+### Interactive web platform semantics (v0.3.0)
+
+`offcourse serve` streams the same simulator rows through the same `StreamingDetector` over a
+FastAPI/WebSocket backend to an interactive Three.js/ECharts SPA (details:
+[WEB_PLATFORM.md](WEB_PLATFORM.md)). Every session declares a `source_mode`:
+`precomputed_simulation_playback` and `precomputed_independent_playback` generate rows at session
+start (primary or independent simulator) and stream them as precomputed playback with *online,
+causal* per-window inference; `recording_replay` replays a dataset CSV or uploaded CSV;
+`live_telemetry` is reserved for a future external adapter and is not connected (the UI entry is
+disabled). No telemetry is presented as a live hardware feed.
+
+Source separation is strict:
+
+- Planned route (cyan dashed) comes only from mission waypoints.
+- Simulator physical truth (green) exists only for primary/independent simulator sessions and is
+  exposed separately (`sim_truth_positions`, `simulator_truth` navigation field, truth metadata).
+- Measured GPS telemetry (violet dashed, `x_m/y_m/alt_m`) is the sole input to inference and
+  navigation; ML-detected anomaly segments overlay the measured path in red. Recordings have no
+  physical truth and pose follows measured GPS, explicitly labeled.
+- Ground truth labels/truth markers are amber and separate from ML predictions; the detector never
+  reads truth or future rows.
+
+**Causal seek.** `seek(t_s)` targets the latest row with `t_s <= target` (no interpolation).
+Backend seeking creates a fresh `StreamingDetector` and per-branch span trackers, replays only the
+prefix `rows[:tick+1]` silently, and increments a `generation` counter. Tests prove equality with
+forward consumption and immunity to mutating future rows. Slow motion (0.25×/0.5×) and speeds up to
+8× are supported. WebSocket messages carry monotonic `seq` and `generation`; clients ignore
+duplicate/out-of-order same-generation messages and replace state atomically from reconnect
+snapshots.
+
+**Per-branch comparison and event metrics.** Every branch present in the bundle is compared per
+window: supervised HGB (class label, class probabilities, confidence, anomaly score
+`1 − P(normal)`, threshold), Isolation Forest, and optional MLP/LSTM autoencoders (raw score,
+threshold, score/threshold ratio). Detection spans are compared to truth events by one-to-one greedy
+positive-overlap matching (category match preferred for supervised): event precision, recall, F1,
+category accuracy, false-positive spans, missed events, and signed detection latency
+(`first_detected_s − truth.start_s`, where `first_detected_s` is the end of the first causal window
+opening the span). Metrics are `available:false` with null values when truth is unavailable.
+
+**Explanations, uncertainty indicators and score terminology.** Per-window explanations map the
+predicted fault category to relevant telemetry features and compare causal window features with the
+normal-training baseline (`normal_feature_stats`: only normal training windows). Observed metrics
+(route deviation, altitude/heading errors, GPS–IMU/baro residuals, compass–gyro residual, motor
+spread/minimum/saturation, waypoint jumps) and predicted-vs-observed text are telemetry-derived.
+Displayed indicators are explicitly separated:
+
+- **confidence** — maximum supervised class probability; uncalibrated, not probability of
+  correctness;
+- **anomaly_prob** (API field retained for compatibility) — supervised anomaly score
+  `1 − P(normal)`, uncalibrated;
+- **unsupervised score / threshold ratio** — IF path score or AE/LSTM reconstruction MSE and ratio;
+  not probabilities;
+- **class entropy** — Shannon entropy of uncalibrated class probabilities (indicator only);
+- **GPS quality / sensor residuals** — raw indicators, not calibrated uncertainty intervals;
+- **operational severity** — display heuristic only: high `≥0.90`, medium `≥0.70`, low `≥0.50`
+  supervised anomaly score, with low/medium bumped one level for spans of `≥5` windows. Not a
+  calibrated risk.
+
+Motors `motor_1..motor_4` are normalized output `0..1`, never RPM; propeller animation speed is
+proportional to normalized output. No probability calibration or confidence interval is invented.
+
 ## 7. Validation protocol
 
 ### Default benchmark
@@ -256,8 +317,12 @@ F1 **0.571**, FPR 0.012; centralized baseline ROC-AUC 0.968, F1 0.559, FPR 0.013
 - **One anomaly per mission, one vehicle.** Multi-fault and multi-UAV interactions are not modelled;
   unknown open-set anomaly classes are not evaluated.
 - **Streaming is desktop replay, not onboard flight-controller firmware.** At 5 Hz a 24-tick window
-  spans 4.8 s and scores every 1.2 s, so detection latency is window/stride bound; the dashboard
-  runs on a laptop against a simulated feed, with no hard real-time guarantee.
+  spans 4.8 s and scores every 1.2 s, so detection latency is window/stride bound; the dashboards and
+  web platform run on a laptop against simulated or replayed telemetry, with no hard real-time
+  guarantee. The web platform has no live hardware/PX4 adapter connected; simulation/independent
+  sessions are precomputed playback with online causal inference, and recording sessions are CSV
+  replay. Confidence, anomaly scores, unsupervised scores and class entropy are uncalibrated model
+  outputs/indicators; operational severity is a display heuristic.
 - **Federated learning is a software simulation.** Clients are data partitions, not physical
   drones; only FedAvg weight averaging and scalar threshold exchange are explored.
 - **Unsupervised thresholds shift under domain change.** Thresholds are calibrated at the 99th
@@ -287,8 +352,11 @@ AirSim without changing features, models or thresholds.
 
 PX4 SITL / Gazebo / AirSim / Unreal Engine were allowed by the brief but are not bundled; none was
 installed in the development environment. An adapter from ULog/MAVLink recordings to this schema
-and a PX4 SITL + Gazebo run are the natural next validation steps. The shipped alternate source
-provides an independent-simulator check in the meantime.
+and a PX4 SITL + Gazebo run are the natural next validation steps ([PX4_INTEGRATION.md](PX4_INTEGRATION.md)
+documents the target mapping and verification checklist; the shipped `PX4TelemetryAdapter` is a
+placeholder that raises until verified). The shipped alternate source provides an
+independent-simulator check in the meantime. The web platform's `live_telemetry` source mode is
+reserved and disabled until such an adapter is implemented and validated.
 
 ## 10. Reproducibility
 
@@ -301,8 +369,14 @@ provides an independent-simulator check in the meantime.
   family, cross-source).
 - `python scripts/generate_federated.py` regenerates `docs/federated.json`.
 - `python scripts/capture_live_dashboard.py --model offcourse-demo/model.joblib` regenerates the
-  committed dashboard screenshot in headless Edge/Chrome if available.
+  committed legacy dashboard screenshot in headless Edge/Chrome if available.
+- `python scripts/build_web_artifact.py` regenerates the committed default web model bundle and
+  `model-info.json`; `cd frontend && npm run build` builds the SPA and
+  `npx playwright test` re-runs the deterministic E2E suite and regenerates `docs/web-app*.png`.
 - `pytest -q` covers the simulator mechanisms, sequence channels, analytic LSTM/MLP gradients,
   feature extraction, splits/labels, metric calculations, model bundle round-trip, causal streaming
-  parity with offline scoring, live HTTP endpoints, validation aggregations, the alternate source,
-  federated learning, report self-containment and the CLI pipeline (see `tests/`).
+  parity with offline scoring, live HTTP endpoints, web API/WebSocket/seek/robustness, validation
+  aggregations, the alternate source, federated learning, report self-containment and the CLI
+  pipeline (see `tests/`). Frontend unit tests (`npm test`), strict typecheck and Playwright E2E
+  cover the web UI, protocol dedupe, seek/camera/quality controls, recording replay and GLB asset
+  integrity.

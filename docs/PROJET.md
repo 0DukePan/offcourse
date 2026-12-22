@@ -182,6 +182,49 @@ clairs), la trajectoire rapportée (bleu, rouge pendant l'anomalie détectée), 
 simulée (pointillés verts), le drone, les spans détectés et la chronologie de probabilité sont
 affichés en direct dans une page autonome sans aucune dépendance externe.
 
+### 4.4 Plateforme web 3D interactive (v0.3.0)
+
+![Plateforme web 3D interactive offcourse](web-app.png)
+
+`offcourse serve` ajoute une plateforme locale de contrôle de mission et de supervision d'anomalies
+(FastAPI + WebSocket + SPA React/TypeScript/Three.js/ECharts), sans remplacer le simulateur, le
+schéma de télémétrie, les modèles, le tableau de bord `live` ni la CLI existants. Elle réutilise le
+même `StreamingDetector` causal, les mêmes bundles `offcourse-model-v2` et les mêmes features
+(57 features, fenêtre 24 ticks / stride 6, tenseur séquence 12×20) :
+
+- **Jumeau numérique** : quadricoptère GLB local projeté (PBR, licence MIT et empreinte SHA-256
+  documentées dans `docs/GLB_LICENSE.md`), environnement PMREM procédural, tone mapping ACES,
+  ombres dynamiques, terrain et bâtiments/arbres instanciés.
+- **Trois trajectoires distinctes** : route planifiée (cyan pointillé), vérité physique du
+  simulateur (vert, simulation/indépendant uniquement), GPS mesuré (violet pointillé, seule entrée
+  de l'inférence et de la navigation), plus les segments rouges des anomalies détectées et un
+  segment d'écart mesuré→plan. Les replays d'enregistrements suivent le GPS mesuré et indiquent
+  explicitement l'absence de vérité physique.
+- **Inférence causale en ligne** : une ligne de télémétrie à la fois, sans vérité terrain ni lignes
+  futures ; comparaison par branche (HGB supervisé, Isolation Forest, autoencodeurs MLP/LSTM),
+  explications par rapport aux statistiques normales d'entraînement, métriques événementielles
+  (précision/rappel/F1/latence/faux positifs/manqués) lorsque la vérité existe.
+- **Replay et seek déterministes** : timeline interactive, seek par tick ou par temps
+  (`dernière ligne avec t_s <= cible`), reconstruction du préfixe causal à l'identique, ralenti
+  0,25×/0,5×, jusqu'à 8×, pause/reprise/redémarrage, WebSocket avec `seq`/`generation` et reconnexion
+  sans doublon.
+- **Indices 3D par anomalie** : vecteur d'écart GPS/vérité, nuage de gigue GNSS et anneau HDOP,
+  vecteurs vent/vitesse sol/air, barres de sortie moteur normalisée, anneau de cap boussole,
+  waypoints sautés fantômes — tous dérivés de la télémétrie et du modèle réels.
+- **Sémantique honnête** : moteurs = sortie normalisée 0–1 (jamais RPM) ; `confidence` (probabilité
+  de classe maximale non calibrée), score d'anomalie `1 − P(normal)` non calibré, scores non
+  supervisés et ratio score/seuil distincts ; sévérité opérationnelle = heuristique d'affichage
+  explicitement étiquetée. Les modes de source sont affichés en permanence
+  (`precomputed_simulation_playback`, `precomputed_independent_playback`, `recording_replay`) ;
+  `live_telemetry` est réservé et l'entrée « adapter not connected » est désactivée — aucun flux
+  matériel/PX4 n'est connecté (voir `docs/PX4_INTEGRATION.md`).
+- **Caméras, PiP et qualité adaptative** : Orbit/Follow/FPV/Top avec transitions, caméra secondaire
+  en incrustation, plein écran, paliers Auto/High/Balanced/Performance selon les FPS mesurés.
+- **Rapports et validation** : export JSON/HTML autonome depuis l'état réel de la session, artefacts
+  de validation et d'importance des variables, états « indisponible » explicites.
+
+Détails techniques et contrat REST/WebSocket : `docs/WEB_PLATFORM.md`.
+
 ## 5. Limites et perspectives
 
 - **Données synthétiques uniquement.** Les résultats mesurent la chaîne de traitement sur deux
@@ -194,9 +237,16 @@ affichés en direct dans une page autonome sans aucune dépendance externe.
 - **Modèle physique simplifié.** Le simulateur principal est cinématique (pas de dynamique 6-DOF
   complète, pas d'aérodynamique détaillée) ; la seconde source ajoute des inerties de virage et de
   vitesse mais reste une simplification.
-- **Temps réel sur ordinateur, pas embarqué.** La détection causale et le tableau de bord tournent
-  sur un ordinateur portable face à un flux simulé ; aucun déploiement sur contrôleur de vol ni
-  garantie de latence temps dur.
+- **Temps réel sur ordinateur, pas embarqué.** La détection causale et les tableaux de bord
+  tournent sur un ordinateur portable face à un flux simulé ou rejoué ; aucun déploiement sur
+  contrôleur de vol ni garantie de latence temps dur.
+- **Plateforme web : lecture précalculée, pas de flux matériel en direct.** Les sessions
+  simulation/indépendante sont précalculées puis diffusées tick par tick avec une inférence causale
+  en ligne ; les enregistrements sont des replays CSV. Aucun adaptateur PX4/MAVLink ou capteur réel
+  n'est connecté (`live_telemetry` réservé). `confidence`, scores d'anomalie et entropie de classe
+  sont des sorties de modèle non calibrées ; la sévérité opérationnelle est une heuristique
+  d'affichage. Le GLB du quadricoptère est un actif procédural du projet (MIT), pas un modèle
+  d'aéronef certifié.
 - **Fédération simulée.** Les clients sont des partitions non-IID de fenêtres normales simulées,
   pas des drones physiques déployés.
 - **Une anomalie par mission, un véhicule.** Les défauts multiples, les interactions multi-drones et
@@ -210,12 +260,24 @@ affichés en direct dans une page autonome sans aucune dépendance externe.
 pip install -e .
 offcourse demo --open
 offcourse live --model offcourse-demo/model.joblib --open
+pip install -e ".[web]"
+offcourse serve --port 8000          # plateforme 3D interactive (SPA construite dans frontend/dist)
 offcourse validate --out validation.json
 offcourse federated --data offcourse-demo/dataset --out federated.json
 offcourse simulate --out dataset
 offcourse train --data dataset --model model.joblib --results results.json --report report.html
 offcourse detect --model model.joblib --telemetry dataset/telemetry/<mission>.csv --json
 pytest -q
+```
+
+Frontend et Docker :
+
+```sh
+cd frontend
+npm ci && npm run typecheck && npm test && npm run build
+npx playwright install --with-deps chromium && npx playwright test
+cd ..
+docker build -t offcourse-web:0.3.0 . && docker run --rm -p 8000:8000 offcourse-web:0.3.0
 ```
 
 Régénération des artefacts committés :
@@ -225,4 +287,6 @@ python scripts/generate_benchmark.py
 python scripts/generate_validation.py
 python scripts/generate_federated.py
 python scripts/capture_live_dashboard.py --model offcourse-demo/model.joblib
+python scripts/build_web_artifact.py
+# captures docs/web-app*.png : npx playwright test (depuis frontend/)
 ```

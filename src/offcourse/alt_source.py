@@ -488,14 +488,32 @@ def _fly(
     )
 
 
-def generate_alternate_mission(
+@dataclass
+class AlternateMissionBundle:
+    """An alternate-source mission plus the simulator's physical true trajectory."""
+
+    record: MissionRecord
+    true_x_m: np.ndarray
+    true_y_m: np.ndarray
+    true_alt_m: np.ndarray
+
+    @property
+    def true_positions(self) -> list[tuple[float, float, float]]:
+        return [
+            (float(x), float(y), float(z))
+            for x, y, z in zip(self.true_x_m, self.true_y_m, self.true_alt_m)
+        ]
+
+
+def generate_alternate_mission_bundle(
     shape: str,
     anomaly_kind: str | None,
     mission_seed: int,
     mission_id: str,
     split: str = "test",
     dt_s: float = DT_S,
-) -> MissionRecord:
+) -> AlternateMissionBundle:
+    """Generate an alternate-source mission and expose physical truth for the digital twin."""
     rng = np.random.default_rng((int(mission_seed) ^ 0x7A11) & 0x7FFFFFFF)
     waypoints, cruise = create_alt_waypoints(shape, rng)
     nominal = _fly(waypoints, cruise, mission_seed, anomaly_spec=None, dt=dt_s)
@@ -526,7 +544,7 @@ def generate_alternate_mission(
         waypoints=waypoints,
         cruise_speed_mps=cruise,
     )
-    return MissionRecord(
+    record = MissionRecord(
         mission_id=mission_id,
         plan=plan,
         anomaly=anomaly_record,
@@ -535,6 +553,30 @@ def generate_alternate_mission(
         duration_s=flight.duration_s,
         completed=True,
     )
+    return AlternateMissionBundle(
+        record=record,
+        true_x_m=flight.true_x,
+        true_y_m=flight.true_y,
+        true_alt_m=flight.true_alt,
+    )
+
+
+def generate_alternate_mission(
+    shape: str,
+    anomaly_kind: str | None,
+    mission_seed: int,
+    mission_id: str,
+    split: str = "test",
+    dt_s: float = DT_S,
+) -> MissionRecord:
+    return generate_alternate_mission_bundle(
+        shape=shape,
+        anomaly_kind=anomaly_kind,
+        mission_seed=mission_seed,
+        mission_id=mission_id,
+        split=split,
+        dt_s=dt_s,
+    ).record
 
 
 def generate_alternate_dataset(

@@ -1,0 +1,19 @@
+services:
+  offcourse-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: offcourse-web:0.3.0
+    ports:
+      - "8000:8000"
+    environment:
+      OFFCOURSE_STATIC_DIR: /app/frontend/dist
+      OFFCOURSE_MODEL_DIR: /app/artifacts/models
+      OFFCOURSE_VALIDATION_FILE: /app/docs/validation.json
+      OFFCOURSE_DATA_DIR: /data
+    volumes:
+      - offcourse-data:/data
+    restart: unless-stopped
+
+volumes:
+  offcourse-data:

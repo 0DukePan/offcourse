@@ -32,6 +32,12 @@ simulate_mission ── anomaly spec ──► telemetry rows (28 onboard column
         │                                                              ▼
         │                                                   local HTTP + 3D dashboard (HTML/Canvas)
         │
+        ├──► offcourse.web (FastAPI + WebSocket) ──► MissionSession (causal, deterministic seek)
+        │        │  sources: primary sim / independent sim / recording replay
+        │        │  modules: navigation, explanations, event_metrics, reports, model registry
+        │        ▼
+        │    React + TypeScript + Vite SPA (Three.js/R3F digital twin, ECharts, bounded store)
+        │
         ├──► validation.py: multi-seed / leave-one-family-out / cross-source
         │
         └──► federated.py: 5 non-IID normal-only clients ── FedAvg ── centralized comparison
@@ -56,13 +62,21 @@ alt_source.py (independent pure-pursuit simulator, unseen shapes, own anomalies)
 | `lstm.py` | dependency-free NumPy LSTM encoder-decoder autoencoder with analytic BPTT |
 | `models.py` | bundle fitting/IO, normal-only scaler, IF + MLP + LSTM + HGB, window/recording scoring |
 | `report.py` | matplotlib charts and self-contained HTML report |
-| `streaming.py` | causal tick-by-tick window scorer, prediction events and span tracking |
+| `streaming.py` | causal tick-by-tick window scorer, prediction events with per-branch detector payloads, span tracking |
 | `live.py` | live mission builder, thread-safe `LiveSession`, replay loop, local HTTP server |
 | `dashboard_page.py` | embedded HTML/CSS/JS 3D dashboard (Canvas, no external assets) |
-| `alt_source.py` | independent pure-pursuit second simulator and anomaly planner |
+| `adapters.py` | `PreparedMission`/`TelemetrySource` contracts, source-mode descriptions, documented PX4 mapping skeleton |
+| `event_metrics.py` | per-branch `SpanTracker` and event-level matching (precision/recall/F1/latency/FP/missed) |
+| `navigation.py` | causal cross-track/altitude/heading errors, GPS quality and sensor residuals |
+| `explanations.py` | category→signal mapping, normal-baseline deviations, observed-window metrics, class entropy, severity heuristic, `SCORE_DEFINITIONS` |
+| `alt_source.py` | independent pure-pursuit second simulator, anomaly planner, true-trajectory bundle |
 | `validation.py` | multi-seed, leave-one-family-out and cross-source validation plus summaries |
 | `federated.py` | NumPy MLP autoencoder, non-IID partitioning, FedAvg experiment |
-| `cli.py` | `demo`, `live`, `validate`, `federated`, `simulate`, `train`, `detect`, `version` |
+| `web/app.py` | FastAPI factory, REST/WS routes, SPA fallback, JSON error handlers |
+| `web/sessions.py` | `MissionSession` causal loop, seek/rebuild, controls, bounded subscriber queues, generation/seq envelopes |
+| `web/sources.py`, `web/models_registry.py`, `web/recordings.py`, `web/reports.py` | prepared missions, lazy bundles/validation, dataset/upload recordings, JSON/HTML reports |
+| `cli.py` | `demo`, `live`, `serve`, `validate`, `federated`, `simulate`, `train`, `detect`, `version` |
+| `frontend/` | React/TS/Vite SPA: R3F 3D viewport, ECharts, bounded reducer/store, WebSocket client, Vitest/Playwright tests |
 
 ## Telemetry schema
 
@@ -118,6 +132,7 @@ default.
 | `offcourse detect --model FILE --telemetry CSV` | model bundle + one telemetry CSV | merged anomaly spans (text) or JSON with every window prediction; exit 2 on bad input |
 | `offcourse demo --out DIR` | seed + counts | full pipeline + model + report + hero image |
 | `offcourse live --model FILE` | bundle + mission kind/anomaly/seed/speed/threshold/port | live replay in wall-clock time + local dashboard URL; prints detected spans |
+| `offcourse serve` | `--host`, `--port`, `--model-dir`, `--data-dir`, `--static-dir`, `--validation-file` | FastAPI + WebSocket platform and built React SPA (lazy web imports) |
 | `offcourse validate --out FILE` | seed list + counts | JSON with `multiseed`, `family_holdout`, `cross_source` sections; `--skip-*` flags |
 | `offcourse federated --data DIR --out FILE` | dataset (or in-memory generation) + client/round/epoch settings | JSON with client partitions, round log, federated and centralized metrics |
 | `offcourse version` | — | version string |
@@ -137,6 +152,30 @@ The dashboard polls `/api/state`; all HTML/CSS/JS is inline with no external req
 state is copied under a lock; the server is a daemon-threaded stdlib `ThreadingHTTPServer` bound to
 `127.0.0.1` by default and shut down when the replay loop ends.
 
+## Web platform contract (v0.3.0)
+
+Full details: [WEB_PLATFORM.md](WEB_PLATFORM.md). Summary of the platform-facing contract:
+
+| Endpoint | Method | Response |
+|---|---|---|
+| `/api/health`, `/api/meta` | GET | service status; kinds/shapes/source modes/score definitions/buffer limits + live-adapter note |
+| `/api/models`, `/api/models/{id}` | GET | bundle listing/errors; detail with branches, thresholds, provenance, feature importance |
+| `/api/validation` | GET | committed `docs/validation.json` or `available:false` with reason |
+| `/api/recordings` | GET/POST | dataset + uploaded recordings; multipart CSV upload validated via `read_telemetry_csv` |
+| `/api/sessions` | POST | create prepared-mission session (`source`: simulation/independent/recording, model, seed/anomaly/shape/recording, speed, threshold, autoplay) |
+| `/api/sessions`, `/api/sessions/{id}` | GET/DELETE | snapshots/list, stop + remove |
+| `/api/sessions/{id}/control` | POST | `pause`, `resume`, `restart`, `seek` (`tick` or `t_s`), `speed`, `stop` |
+| `/api/sessions/{id}/report?format=json\|html` | GET | actual session-state report download |
+| `/ws/sessions/{id}` | WS | `snapshot`, `telemetry`, `prediction`, `control`, `session_reset`, `mission_complete`, `error`; optional client `ping`/`control` |
+
+Every envelope carries monotonic `seq`, `generation` and `session_id`. `seek(t_s)` maps to the
+latest row with `t_s <= target`; prefix rebuild resets the detector/trackers and replays
+`rows[:tick+1]` silently (deterministic equality with forward play and immunity to mutated future
+rows). The client reducer ignores stale/duplicate `seq` or generations, dedupes ticks/predictions,
+and replaces state atomically on snapshots. Server subscriber queues and client histories are
+bounded. Source modes: `precomputed_simulation_playback`, `precomputed_independent_playback`,
+`recording_replay`, reserved `live_telemetry` (no adapter connected).
+
 ## Model bundle
 
 `save_bundle` writes one compressed joblib object (`offcourse-model-v2`) containing:
@@ -145,7 +184,9 @@ state is copied under a lock; the server is a daemon-threaded stdlib `ThreadingH
 - window geometry (`window_ticks`, `window_stride`),
 - class list, normal-only `StandardScaler`, supervised classifier, Isolation Forest + threshold,
 - optional MLP autoencoder + threshold and optional `NumpyLSTMAutoencoder` + threshold,
-- optional temporal branch metadata (`scaler_scope: normal_train_only`, seed, train window count).
+- optional temporal branch metadata (`scaler_scope: normal_train_only`, seed, train window count),
+- optional `normal_feature_stats` (mean/std/quantiles/min/max/count) computed only from normal
+  training windows for web explanations; older bundles without it load with baseline fallback.
 
 `predict_windows(bundle, X, X_seq)` requires `X_seq` when the bundle contains a temporal branch and
 validates shapes; bundles without the temporal/autoencoder branches remain valid for lightweight
@@ -186,7 +227,19 @@ Tests are split by seam:
 - **federated** — analytic MLP gradients, client partitioning, round log, metric bounds, CLI output;
 - **report** — PNG signatures, self-contained HTML, HTML escaping;
 - **CLI** — end-to-end simulate → train → detect, live invalid-argument handling, validation and
-  federated commands, JSON structure, module entry point.
+  federated commands, JSON structure, module entry point;
+- **web backend** — FastAPI TestClient: meta/models/validation/recordings upload validation, session
+  lifecycle for simulation/independent/dataset/uploaded CSV, WebSocket streaming and envelopes,
+  pause/resume/restart/speed/seek (tick and exact `t_s` mapping), deterministic seek equality and
+  future-row mutation immunity, reconnect snapshot/seq-generation handling, stripped optional
+  branches, bounded queues/disconnect cleanup, report JSON/HTML escaping and truth separation;
+- **frontend unit (Vitest/RTL)** — coordinate/geometry mapping, analysis/navigation helpers,
+  reducer seq/generation/dedupe/reset/reconnect, WebSocket backoff client, timeline time/tick seek,
+  bounded/downsample helpers, terminology/labels, charts, panels, GLB header/license/rotor tests;
+- **Playwright E2E** — deterministic real-server run with the built SPA and default artifact:
+  simulation streaming/GLB/trajectories/detection/inspector/reports/insights, playback controls and
+  seek, cameras/PiP/quality/fullscreen, recording upload without fabricated truth, independent
+  source, and 1920×1080 / 1440×900 / 1024×768 screenshots.
 
 ## Extension points
 
@@ -199,7 +252,12 @@ Tests are split by seam:
 - New temporal model: replace/extend `lstm.py`; preserve the `(n, 12, 20)` input contract and keep
   normal-only normalisation in the bundle.
 - Real telemetry / PX4: write an adapter to the 28-column telemetry rows; feed recorded rows to
-  `score_recording`/`detect` or tick-by-tick rows to `StreamingDetector` (or a future live source
-  loop in `live.py`).
+  `score_recording`/`detect` or `PreparedMission` for the web platform. `PX4_TOPIC_MAPPING` and
+  [PX4_INTEGRATION.md](PX4_INTEGRATION.md) document the target mapping; `PX4TelemetryAdapter` is an
+  explicit placeholder that raises until verified against a real PX4 log. No live adapter is
+  connected in v0.3.0.
 - Live dashboard: `LiveSession.update` is the only coupling between replay and UI; the HTML/JS page
   is embedded in `dashboard_page.py` and must stay free of external assets.
+- Web platform: add sources under `offcourse.web.sources` (`PreparedMission`), new API/WS payload
+  fields in `web/sessions.py` and `frontend/src/types.ts`, keeping seq/generation compatibility and
+  causal prefix seek semantics. Update `docs/WEB_PLATFORM.md` and tests when contracts change.

@@ -1,0 +1,78 @@
+{
+  "asset": "quadcopter.glb",
+  "title": "Offcourse detailed quadcopter digital twin",
+  "author": "offcourse contributors",
+  "license": "MIT",
+  "license_url": "https://opensource.org/license/mit",
+  "copyright": "Copyright (c) 2026 offcourse contributors",
+  "provenance": "Original procedural 3D model authored for this repository in frontend/scripts/build-drone-glb.mjs. No external meshes, textures, or third-party asset files are included.",
+  "generator": "frontend/scripts/build-drone-glb.mjs",
+  "generator_runtime": "Node v22.23.3; three@188",
+  "sha256": "7efac2e3afc191f55acba2d699388ec66ae0dbf1000d9b25a717385678b48baa",
+  "size_bytes": 802860,
+  "format": "glTF 2.0 binary (GLB)",
+  "pbr_materials": [
+    "AnodizedAluminum",
+    "BatteryPack",
+    "CameraLensGlass",
+    "CarbonFiber_Dark",
+    "CarbonFiber_Weave",
+    "Gunmetal",
+    "LED_Green",
+    "LED_Red",
+    "LED_Strobe",
+    "MotorCopper",
+    "PropellerComposite",
+    "RubberGrip"
+  ],
+  "rotor_nodes": [
+    "Propeller_FR",
+    "Propeller_FL",
+    "Propeller_RR",
+    "Propeller_RL"
+  ],
+  "rotor_layout": {
+    "Propeller_FR": {
+      "position_m": [
+        0.43,
+        0.03,
+        0.43
+      ],
+      "spin_direction": 1
+    },
+    "Propeller_FL": {
+      "position_m": [
+        0.43,
+        0.03,
+        -0.43
+      ],
+      "spin_direction": -1
+    },
+    "Propeller_RR": {
+      "position_m": [
+        -0.43,
+        0.03,
+        0.43
+      ],
+      "spin_direction": -1
+    },
+    "Propeller_RL": {
+      "position_m": [
+        -0.43,
+        0.03,
+        -0.43
+      ],
+      "spin_direction": 1
+    }
+  },
+  "runtime_semantics": {
+    "motor_telemetry": "motor_1..motor_4 are normalized motor output (0..1), not RPM; blade spin speeds are visual animation proportional to those outputs.",
+    "coordinates": "Local model +X nominally forward; runtime maps east/north/altitude with X=East, Y=Altitude, Z=-North."
+  },
+  "statistics": {
+    "nodes": 178,
+    "meshes": 164,
+    "triangles": 18660,
+    "materials": 12
+  }
+}

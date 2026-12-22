@@ -9,6 +9,7 @@ from offcourse.alt_source import (
     create_alt_waypoints,
     generate_alternate_dataset,
     generate_alternate_mission,
+    generate_alternate_mission_bundle,
     make_alt_anomaly,
 )
 from offcourse.config import ALL_LABELS, ANOMALY_KINDS, MISSION_KINDS
@@ -61,3 +62,23 @@ def test_alt_dataset_covers_every_label_and_unseen_shape() -> None:
     assert set(windows.split.tolist()) == {"test"}
     assert dataset.manifest["source"] == ALT_SOURCE_NAME
     assert np.all(windows.start_s < windows.end_s)
+
+
+def test_alternate_bundle_exposes_physical_truth_aligned_with_rows() -> None:
+    bundle = generate_alternate_mission_bundle(
+        "figure8", "gps_spoofing", mission_seed=31, mission_id="alt-truth-test"
+    )
+    assert bundle.record.rows
+    assert len(bundle.true_x_m) == len(bundle.true_y_m) == len(bundle.true_alt_m) == len(bundle.record.rows)
+    assert len(bundle.true_positions) == len(bundle.record.rows)
+    assert np.all(np.isfinite(bundle.true_x_m)) and np.all(np.isfinite(bundle.true_y_m))
+    # Reported GPS position is distinct from physical truth during spoofing.
+    rows = bundle.record.rows
+    reported_x = np.asarray([row["x_m"] for row in rows])
+    assert not np.allclose(reported_x, bundle.true_x_m)
+    # Existing helper returns the same record semantics.
+    record = generate_alternate_mission(
+        "figure8", "gps_spoofing", mission_seed=31, mission_id="alt-truth-test"
+    )
+    assert len(record.rows) == len(bundle.record.rows)
+    assert record.anomaly is not None and record.anomaly.kind == "gps_spoofing"

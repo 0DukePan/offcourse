@@ -144,6 +144,17 @@ def _build_parser() -> argparse.ArgumentParser:
     federated.add_argument("--normal-per-kind", type=int, default=DEFAULT_NORMAL_PER_KIND)
     federated.add_argument("--anomaly-per-class", type=int, default=DEFAULT_ANOMALY_PER_CLASS)
 
+    serve = sub.add_parser(
+        "serve",
+        help="serve the interactive 3D web platform (FastAPI + WebSockets + built React SPA)",
+    )
+    serve.add_argument("--host", default="127.0.0.1", help="bind address (default: 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--model-dir", default=None, help="directory scanned for .joblib model bundles")
+    serve.add_argument("--data-dir", default=None, help="directory for dataset manifests and uploaded CSVs")
+    serve.add_argument("--static-dir", default=None, help="built frontend directory (frontend/dist)")
+    serve.add_argument("--validation-file", default=None, help="validation.json artifact to display")
+
     sub.add_parser("version", help="print the version")
     return parser
 
@@ -489,6 +500,25 @@ def _run_federated(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_serve(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+        from .web.app import create_app
+    except ImportError as error:
+        raise ValueError(
+            "web platform dependencies are missing; run `pip install -e \".[web]\"`"
+        ) from error
+    app = create_app(
+        model_dir=args.model_dir,
+        data_dir=args.data_dir,
+        static_dir=args.static_dir,
+        validation_file=args.validation_file,
+    )
+    print(f"offcourse web platform | http://{args.host}:{args.port}/")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -510,7 +540,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _run_validate(args)
         if args.command == "federated":
             return _run_federated(args)
-    except (ValueError, FileNotFoundError) as error:
+        if args.command == "serve":
+            return _run_serve(args)
+    except (ValueError, FileNotFoundError, OSError) as error:
         print(f"offcourse: error: {error}", file=sys.stderr)
         return 2
     parser.print_help()

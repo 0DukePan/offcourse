@@ -104,6 +104,59 @@ class StreamingDetector:
         start_s = float(columns["t_s"][0])
         end_s = float(columns["t_s"][-1])
         self.last_scored_tick = self.ticks_seen
+
+        probability_map = {
+            str(label): round(float(probability), 6)
+            for label, probability in zip(self.bundle.classes, prediction["proba"][0])
+        }
+
+        def _score_payload(score: float, threshold: float, detected_flag: bool) -> dict[str, Any]:
+            ratio = None if threshold <= 0.0 else round(float(score) / float(threshold), 5)
+            return {
+                "anomaly_score": round(float(score), 5),
+                "threshold": round(float(threshold), 5),
+                "score_threshold_ratio": ratio,
+                "detected": bool(detected_flag),
+            }
+
+        detectors: dict[str, Any] = {
+            "supervised": {
+                "name": "HistGradientBoostingClassifier (supervised)",
+                "label": predicted,
+                "anomaly_score": round(anomaly_prob, 5),
+                "confidence": round(float(prediction["confidence"][0]), 5),
+                "threshold": round(self.threshold, 5),
+                "detected": bool(detected),
+                "probabilities": probability_map,
+            },
+            "isolation_forest": {
+                "name": "Isolation Forest (normal-only)",
+                **_score_payload(
+                    float(prediction["iforest_score"][0]),
+                    float(self.bundle.iforest_threshold),
+                    bool(prediction["iforest_anomaly"][0]),
+                ),
+            },
+        }
+        if "autoencoder_score" in prediction and self.bundle.autoencoder_threshold is not None:
+            detectors["autoencoder"] = {
+                "name": "MLP autoencoder reconstruction error (normal-only)",
+                **_score_payload(
+                    float(prediction["autoencoder_score"][0]),
+                    float(self.bundle.autoencoder_threshold),
+                    bool(prediction["autoencoder_anomaly"][0]),
+                ),
+            }
+        if "temporal_score" in prediction and self.bundle.temporal_threshold is not None:
+            detectors["temporal"] = {
+                "name": "LSTM autoencoder reconstruction error (normal-only)",
+                **_score_payload(
+                    float(prediction["temporal_score"][0]),
+                    float(self.bundle.temporal_threshold),
+                    bool(prediction["temporal_anomaly"][0]),
+                ),
+            }
+
         event: dict[str, Any] = {
             "tick": int(self.ticks_seen),
             "window_start_s": round(start_s, 3),
@@ -113,6 +166,7 @@ class StreamingDetector:
             "confidence": round(float(prediction["confidence"][0]), 5),
             "detected": bool(detected),
             "isolation_forest_anomaly": bool(prediction["iforest_anomaly"][0]),
+            "detectors": detectors,
         }
         if "autoencoder_anomaly" in prediction:
             event["autoencoder_anomaly"] = bool(prediction["autoencoder_anomaly"][0])
@@ -132,6 +186,7 @@ class StreamingDetector:
                     "windows": 1,
                     "max_anomaly_prob": anomaly_prob,
                     "mean_anomaly_prob": anomaly_prob,
+                    "first_detected_s": round(end_s, 3),
                     "ongoing": True,
                 }
                 self._active_prob_sum = anomaly_prob
